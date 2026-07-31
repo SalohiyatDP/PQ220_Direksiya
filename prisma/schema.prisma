@@ -27,7 +27,11 @@ model User {
 model LandPlot {
   id Int @id @default(autoincrement())
 
-  // Hudud va amalga oshiriladigan loyiha nomi
+  // Viloyat va tuman
+  region   String?
+  district String?
+
+  // Hudud va amalga oshiriladigan loyiha (obyekt) nomi
   projectName String
 
   // Yerdan foydalanuvchi nomi
@@ -62,6 +66,12 @@ model LandPlot {
   // Toifa o'zgartirish holati (talab etiladimi / taklif kiritilganmi)
   categoryChangeStatus String?
   categoryChangeNote   String?
+
+  // Toifa o'zgartirish talab qilingan yer turlari (gektar)
+  ccEkin      Float? // Ekin yeri (toifa o'zgartirish)
+  ccDaraxtzor Float? // Ko'p yillik daraxtzorlar (toifa o'zgartirish)
+  ccYaylov    Float? // Yaylov (toifa o'zgartirish)
+  ccBoshqa    Float? // Boshqa yerlar (toifa o'zgartirish)
 
   // 543-son qaror bo'yicha ajratilishi (Ha / Yo'q / Jarayonda)
   alloc543Status String?

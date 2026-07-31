@@ -1,7 +1,8 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
-import { Card, CardHeader } from "@/components/ui";
+import { Card, CardHeader, Badge } from "@/components/ui";
 import { formatArea, plotTotalArea } from "@/lib/utils";
 import { PROCESS_STAGES, LAND_TYPES, LAND_LOCATIONS } from "@/lib/constants";
 
@@ -35,10 +36,8 @@ function BarTable({
   unit: "count" | "area";
 }) {
   const max =
-    Math.max(
-      1,
-      ...rows.map((r) => (unit === "area" ? r.area ?? 0 : r.count))
-    ) || 1;
+    Math.max(1, ...rows.map((r) => (unit === "area" ? r.area ?? 0 : r.count))) ||
+    1;
   return (
     <Card>
       <CardHeader title={title} />
@@ -74,12 +73,33 @@ function BarTable({
   );
 }
 
+type PlotLite = {
+  region: string | null;
+  district: string | null;
+  projectName: string;
+  landUser: string;
+  areaDecree: number | null;
+  areaEkin: number | null;
+  areaDaraxtzor: number | null;
+  areaYaylov: number | null;
+  areaBoshqa: number | null;
+  stage: string;
+  initialLocation: string | null;
+  landCategory: string | null;
+  categoryChangeStatus: string | null;
+};
+
 export default async function DashboardPage() {
   const user = await getCurrentUser();
 
   const [plots, docCount] = await Promise.all([
     prisma.landPlot.findMany({
+      orderBy: [{ district: "asc" }, { projectName: "asc" }],
       select: {
+        region: true,
+        district: true,
+        projectName: true,
+        landUser: true,
         areaDecree: true,
         areaEkin: true,
         areaDaraxtzor: true,
@@ -94,13 +114,14 @@ export default async function DashboardPage() {
     prisma.document.count(),
   ]);
 
-  const total = plots.length;
-  const decreeSum = plots.reduce((s, p) => s + (p.areaDecree ?? 0), 0);
-  const actualSum = plots.reduce((s, p) => s + plotTotalArea(p), 0);
+  const list = plots as PlotLite[];
+  const total = list.length;
+  const decreeSum = list.reduce((s, p) => s + (p.areaDecree ?? 0), 0);
+  const actualSum = list.reduce((s, p) => s + plotTotalArea(p), 0);
+  const farqSum = decreeSum - actualSum;
 
-  // Bosqichlar bo'yicha (soni + maydoni)
   const stageRows = PROCESS_STAGES.map((stage) => {
-    const items = plots.filter((p) => p.stage === stage);
+    const items = list.filter((p) => p.stage === stage);
     return {
       label: stage,
       count: items.length,
@@ -108,18 +129,17 @@ export default async function DashboardPage() {
     };
   }).filter((r) => r.count > 0);
 
-  // Yer turlari bo'yicha maydon
-  const landTypeRows = LAND_TYPES.map((t) => {
-    const area = plots.reduce(
-      (s, p) => s + ((p[t.key as keyof typeof p] as number | null) ?? 0),
+  const landTypeRows = LAND_TYPES.map((t) => ({
+    label: t.label,
+    count: 0,
+    area: list.reduce(
+      (s, p) => s + ((p[t.key as keyof PlotLite] as number | null) ?? 0),
       0
-    );
-    return { label: t.label, count: 0, area };
-  });
+    ),
+  }));
 
-  // Holat (foydalanuvchida / zaxirada) bo'yicha
   const locationRows = LAND_LOCATIONS.map((loc) => {
-    const items = plots.filter((p) => p.initialLocation === loc);
+    const items = list.filter((p) => p.initialLocation === loc);
     return {
       label: loc,
       count: items.length,
@@ -127,17 +147,25 @@ export default async function DashboardPage() {
     };
   }).filter((r) => r.count > 0);
 
-  // Toifalar bo'yicha
-  const categoryMap = new Map<string, number>();
-  for (const p of plots) {
-    const key = p.landCategory || "Belgilanmagan";
-    categoryMap.set(key, (categoryMap.get(key) || 0) + 1);
+  // Tuman kesimida
+  const districtMap = new Map<string, PlotLite[]>();
+  for (const p of list) {
+    const key = p.district?.trim() || "Tuman belgilanmagan";
+    if (!districtMap.has(key)) districtMap.set(key, []);
+    districtMap.get(key)!.push(p);
   }
-  const categoryRows = Array.from(categoryMap.entries())
-    .map(([label, count]) => ({ label, count }))
-    .sort((a, b) => b.count - a.count);
+  const districtGroups = Array.from(districtMap.entries()).sort((a, b) =>
+    a[0].localeCompare(b[0], "uz")
+  );
+  const districtRows = districtGroups
+    .map(([label, items]) => ({
+      label,
+      count: items.length,
+      area: items.reduce((s, p) => s + plotTotalArea(p), 0),
+    }))
+    .sort((a, b) => b.area - a.area);
 
-  const catChangeNeeded = plots.filter(
+  const catChangeNeeded = list.filter(
     (p) =>
       p.categoryChangeStatus === "Toifa o'zgartirishga kiritish lozim" ||
       p.categoryChangeStatus === "Toifa o'zgartirishga kiritildi"
@@ -149,7 +177,7 @@ export default async function DashboardPage() {
         <div>
           <h1 className="text-xl font-semibold text-slate-800">Statistika</h1>
           <p className="text-sm text-slate-500">
-            Yer uchastkalari bo'yicha umumiy ko'rsatkichlar
+            Yer uchastkalari bo'yicha umumiy va batafsil ko'rsatkichlar
           </p>
         </div>
         {user?.role === "ADMIN" ? (
@@ -162,20 +190,16 @@ export default async function DashboardPage() {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Jami uchastkalar" value={total} />
-        <StatCard
-          label="Qarordagi umumiy maydon"
-          value={formatArea(decreeSum)}
-        />
-        <StatCard
-          label="Amaldagi umumiy maydon"
-          value={formatArea(actualSum)}
-        />
-        <StatCard label="Yuklangan hujjatlar" value={docCount} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <StatCard label="Jami obyektlar" value={total} />
+        <StatCard label="Qarordagi maydon" value={formatArea(decreeSum)} />
+        <StatCard label="Amaldagi maydon" value={formatArea(actualSum)} />
+        <StatCard label="Farq" value={formatArea(farqSum)} />
+        <StatCard label="Hujjatlar" value={docCount} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <BarTable title="Tumanlar kesimida" rows={districtRows} unit="area" />
         <BarTable
           title="Jarayon bosqichlari bo'yicha"
           rows={stageRows}
@@ -191,20 +215,127 @@ export default async function DashboardPage() {
           rows={locationRows}
           unit="area"
         />
-        <BarTable
-          title="Yer fondi toifalari bo'yicha"
-          rows={categoryRows}
-          unit="count"
-        />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Toifa o'zgartirish jarayonida"
-          value={catChangeNeeded}
-          sub="Kiritish lozim yoki kiritilgan"
-        />
-      </div>
+      {catChangeNeeded > 0 ? (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Toifa o'zgartirish jarayonida"
+            value={catChangeNeeded}
+            sub="Kiritish lozim yoki kiritilgan"
+          />
+        </div>
+      ) : null}
+
+      {/* Tuman va obyektlar kesimida batafsil */}
+      <Card className="overflow-hidden">
+        <CardHeader title="Tuman va obyektlar kesimida batafsil" />
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="px-3 py-2.5 text-left font-semibold text-slate-600">
+                  Obyekt (loyiha)
+                </th>
+                <th className="px-3 py-2.5 text-left font-semibold text-slate-600">
+                  Foydalanuvchi
+                </th>
+                <th className="px-3 py-2.5 text-right font-semibold text-slate-600">
+                  Qarordagi (ga)
+                </th>
+                <th className="px-3 py-2.5 text-right font-semibold text-slate-600">
+                  Amaldagi (ga)
+                </th>
+                <th className="px-3 py-2.5 text-right font-semibold text-slate-600">
+                  Farq (ga)
+                </th>
+                <th className="px-3 py-2.5 text-left font-semibold text-slate-600">
+                  Bosqich
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {list.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                    Ma'lumot yo'q
+                  </td>
+                </tr>
+              ) : (
+                districtGroups.map(([district, items]) => {
+                  const dDecree = items.reduce(
+                    (s, p) => s + (p.areaDecree ?? 0),
+                    0
+                  );
+                  const dActual = items.reduce(
+                    (s, p) => s + plotTotalArea(p),
+                    0
+                  );
+                  const region = items[0]?.region || "";
+                  return (
+                    <Fragment key={`g-${district}`}>
+                      <tr className="bg-brand-50">
+                        <td
+                          colSpan={6}
+                          className="px-3 py-2 text-sm font-semibold text-brand-800"
+                        >
+                          {region ? `${region} — ` : ""}
+                          {district} ({items.length} ta)
+                        </td>
+                      </tr>
+                      {items.map((p, idx) => {
+                        const actual = plotTotalArea(p);
+                        const farq = (p.areaDecree ?? 0) - actual;
+                        return (
+                          <tr key={`${district}-${idx}`} className="hover:bg-slate-50">
+                            <td className="px-3 py-2 text-slate-800">
+                              {p.projectName}
+                            </td>
+                            <td className="px-3 py-2 text-slate-600">
+                              {p.landUser}
+                            </td>
+                            <td className="px-3 py-2 text-right text-slate-700">
+                              {formatArea(p.areaDecree)}
+                            </td>
+                            <td className="px-3 py-2 text-right text-slate-700">
+                              {formatArea(actual)}
+                            </td>
+                            <td
+                              className={`px-3 py-2 text-right ${
+                                farq !== 0 ? "text-amber-700" : "text-slate-500"
+                              }`}
+                            >
+                              {formatArea(farq)}
+                            </td>
+                            <td className="px-3 py-2">
+                              <Badge>{p.stage}</Badge>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      <tr className="bg-slate-50 font-medium text-slate-700">
+                        <td className="px-3 py-2" colSpan={2}>
+                          Jami ({district})
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          {formatArea(dDecree)}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          {formatArea(dActual)}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          {formatArea(dDecree - dActual)}
+                        </td>
+                        <td className="px-3 py-2"></td>
+                      </tr>
+                    </Fragment>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
     </div>
   );
 }

@@ -28,6 +28,8 @@ const dateOrNull = z.preprocess((v) => {
 }, z.date().nullable());
 
 export const plotSchema = z.object({
+  region: strOrNull,
+  district: strOrNull,
   projectName: z
     .string()
     .trim()
@@ -62,6 +64,11 @@ export const plotSchema = z.object({
   // Toifa o'zgartirish
   categoryChangeStatus: strOrNull,
   categoryChangeNote: strOrNull,
+  // Toifa o'zgartirish yer turlari (ga)
+  ccEkin: numOrNull,
+  ccDaraxtzor: numOrNull,
+  ccYaylov: numOrNull,
+  ccBoshqa: numOrNull,
   // 543 va izoh
   alloc543Status: strOrNull,
   note: strOrNull,

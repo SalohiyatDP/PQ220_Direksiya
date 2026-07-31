@@ -6,6 +6,7 @@ import { Card, CardHeader, Badge } from "@/components/ui";
 import { PlotActions } from "@/components/PlotActions";
 import { DocumentsSection } from "@/components/DocumentsSection";
 import { formatArea, formatDate, plotTotalArea } from "@/lib/utils";
+import { isCategoryChangeActive } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,9 @@ export default async function PlotDetailPage({
           actions={<Badge color="blue">{plot.stage}</Badge>}
         />
         <dl className="divide-y divide-slate-100">
-          <Row label="Hudud va loyiha nomi" value={plot.projectName} />
+          <Row label="Viloyat" value={plot.region || "—"} />
+          <Row label="Tuman" value={plot.district || "—"} />
+          <Row label="Hudud va loyiha (obyekt) nomi" value={plot.projectName} />
           <Row label="Yerdan foydalanuvchi" value={plot.landUser} />
           <Row label="Yer fondi toifasi" value={plot.landCategory || "—"} />
           <Row label="Qarordagi yer maydoni" value={formatArea(plot.areaDecree)} />
@@ -104,6 +107,10 @@ export default async function PlotDetailPage({
               {formatArea(total)}
             </dd>
           </div>
+          <Row
+            label="Qarordagi bilan farq"
+            value={formatArea((plot.areaDecree ?? 0) - total)}
+          />
         </dl>
       </Card>
 
@@ -147,6 +154,19 @@ export default async function PlotDetailPage({
             <Row
               label="Toifa o'zgartirish izohi"
               value={plot.categoryChangeNote}
+            />
+          ) : null}
+          {isCategoryChangeActive(plot.categoryChangeStatus) ? (
+            <Row
+              label="Toifa o'zgartirish yer turlari"
+              value={
+                <span className="space-x-3">
+                  <span>Ekin: {formatArea(plot.ccEkin)}</span>
+                  <span>Daraxtzor: {formatArea(plot.ccDaraxtzor)}</span>
+                  <span>Yaylov: {formatArea(plot.ccYaylov)}</span>
+                  <span>Boshqa: {formatArea(plot.ccBoshqa)}</span>
+                </span>
+              }
             />
           ) : null}
           {plot.note ? <Row label="Qo'shimcha izoh" value={plot.note} /> : null}

@@ -5,16 +5,21 @@ import { useRouter } from "next/navigation";
 import { Button, Card, Field, Input, Select, Textarea } from "@/components/ui";
 import {
   LAND_CATEGORIES,
-  LAND_TYPES,
   LAND_LOCATIONS,
   PROCESS_STAGES,
   CATEGORY_CHANGE_STATUSES,
   ALLOC543_STATUSES,
+  REGIONS,
+  DEFAULT_REGION,
+  NAMANGAN_DISTRICTS,
+  isCategoryChangeActive,
 } from "@/lib/constants";
 import { formatArea, plotTotalArea, toDateInput } from "@/lib/utils";
 
 export interface PlotFormData {
   id?: number;
+  region?: string | null;
+  district?: string | null;
   projectName?: string;
   landUser?: string;
   landCategory?: string | null;
@@ -31,11 +36,17 @@ export interface PlotFormData {
   allocationDecisionDate?: string | Date | null;
   categoryChangeStatus?: string | null;
   categoryChangeNote?: string | null;
+  ccEkin?: number | null;
+  ccDaraxtzor?: number | null;
+  ccYaylov?: number | null;
+  ccBoshqa?: number | null;
   alloc543Status?: string | null;
   note?: string | null;
 }
 
 interface FormState {
+  region: string;
+  district: string;
   projectName: string;
   landUser: string;
   landCategory: string;
@@ -52,6 +63,10 @@ interface FormState {
   allocationDecisionDate: string;
   categoryChangeStatus: string;
   categoryChangeNote: string;
+  ccEkin: number | null;
+  ccDaraxtzor: number | null;
+  ccYaylov: number | null;
+  ccBoshqa: number | null;
   alloc543Status: string;
   note: string;
 }
@@ -68,6 +83,8 @@ export function PlotForm({
   const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState<FormState>({
+    region: initial?.region ?? DEFAULT_REGION,
+    district: initial?.district ?? "",
     projectName: initial?.projectName ?? "",
     landUser: initial?.landUser ?? "",
     landCategory: initial?.landCategory ?? "",
@@ -84,6 +101,10 @@ export function PlotForm({
     allocationDecisionDate: toDateInput(initial?.allocationDecisionDate),
     categoryChangeStatus: initial?.categoryChangeStatus ?? "",
     categoryChangeNote: initial?.categoryChangeNote ?? "",
+    ccEkin: initial?.ccEkin ?? null,
+    ccDaraxtzor: initial?.ccDaraxtzor ?? null,
+    ccYaylov: initial?.ccYaylov ?? null,
+    ccBoshqa: initial?.ccBoshqa ?? null,
     alloc543Status: initial?.alloc543Status ?? "",
     note: initial?.note ?? "",
   });
@@ -98,6 +119,8 @@ export function PlotForm({
   }
 
   const total = plotTotalArea(form);
+  const farq = (form.areaDecree ?? 0) - total;
+  const ccActive = isCategoryChangeActive(form.categoryChangeStatus);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -141,13 +164,39 @@ export function PlotForm({
           Asosiy ma'lumotlar
         </h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field label="Viloyat">
+            <Select
+              value={form.region}
+              onChange={(e) => set("region", e.target.value)}
+            >
+              <option value="">— tanlanmagan —</option>
+              {REGIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Tuman">
+            <Input
+              list="form-districts"
+              value={form.district}
+              onChange={(e) => set("district", e.target.value)}
+              placeholder="Tuman nomi"
+            />
+            <datalist id="form-districts">
+              {NAMANGAN_DISTRICTS.map((d) => (
+                <option key={d} value={d} />
+              ))}
+            </datalist>
+          </Field>
           <div className="md:col-span-2">
-            <Field label="Hudud va amalga oshiriladigan loyiha nomi *">
+            <Field label="Hudud va amalga oshiriladigan loyiha (obyekt) nomi *">
               <Textarea
                 rows={2}
                 value={form.projectName}
                 onChange={(e) => set("projectName", e.target.value)}
-                placeholder="Masalan: Namangan tumani, ... loyihasi"
+                placeholder="Masalan: ... turizm majmuasi loyihasi"
               />
             </Field>
           </div>
@@ -236,13 +285,31 @@ export function PlotForm({
             />
           </Field>
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-md bg-slate-50 px-4 py-3">
-          <span className="text-sm font-medium text-slate-600">
-            Amaldagi jami maydon:
-          </span>
-          <span className="text-lg font-semibold text-slate-800">
-            {formatArea(total)}
-          </span>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="flex items-center justify-between rounded-md bg-slate-50 px-4 py-3">
+            <span className="text-sm font-medium text-slate-600">
+              Amaldagi jami maydon:
+            </span>
+            <span className="text-lg font-semibold text-slate-800">
+              {formatArea(total)}
+            </span>
+          </div>
+          <div
+            className={`flex items-center justify-between rounded-md px-4 py-3 ${
+              farq !== 0 ? "bg-amber-50" : "bg-slate-50"
+            }`}
+          >
+            <span className="text-sm font-medium text-slate-600">
+              Qarordagi bilan farq:
+            </span>
+            <span
+              className={`text-lg font-semibold ${
+                farq !== 0 ? "text-amber-700" : "text-slate-800"
+              }`}
+            >
+              {formatArea(farq)}
+            </span>
+          </div>
         </div>
       </Card>
 
@@ -359,6 +426,57 @@ export function PlotForm({
               placeholder="Izoh (ixtiyoriy)"
             />
           </Field>
+
+          {ccActive ? (
+            <div className="rounded-md border border-purple-200 bg-purple-50 p-4 md:col-span-2">
+              <p className="mb-3 text-sm font-medium text-purple-800">
+                Toifa o'zgartirish talab qilingan yer turlari (ga)
+              </p>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                <Field label="Ekin yeri">
+                  <Input
+                    type="number"
+                    step="0.0001"
+                    min="0"
+                    value={form.ccEkin ?? ""}
+                    onChange={numField("ccEkin")}
+                    placeholder="0.0000"
+                  />
+                </Field>
+                <Field label="Ko'p yillik daraxtzorlar">
+                  <Input
+                    type="number"
+                    step="0.0001"
+                    min="0"
+                    value={form.ccDaraxtzor ?? ""}
+                    onChange={numField("ccDaraxtzor")}
+                    placeholder="0.0000"
+                  />
+                </Field>
+                <Field label="Yaylov">
+                  <Input
+                    type="number"
+                    step="0.0001"
+                    min="0"
+                    value={form.ccYaylov ?? ""}
+                    onChange={numField("ccYaylov")}
+                    placeholder="0.0000"
+                  />
+                </Field>
+                <Field label="Boshqa yerlar">
+                  <Input
+                    type="number"
+                    step="0.0001"
+                    min="0"
+                    value={form.ccBoshqa ?? ""}
+                    onChange={numField("ccBoshqa")}
+                    placeholder="0.0000"
+                  />
+                </Field>
+              </div>
+            </div>
+          ) : null}
+
           <div className="md:col-span-2">
             <Field label="Qo'shimcha izoh">
               <Textarea
