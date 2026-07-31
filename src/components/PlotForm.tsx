@@ -238,10 +238,11 @@ export function PlotForm({
       {/* 2. Yer turlari (amaldagi maydon) */}
       <Card className="p-5">
         <h2 className="mb-1 text-base font-semibold text-slate-800">
-          Yer turlari (amaldagi maydon, ga)
+          Amaldagi yer maydoni — shundan yer turlari bo'yicha (ga)
         </h2>
         <p className="mb-4 text-sm text-slate-500">
-          Har bir tur bo'yicha maydonni kiriting. Yig'indisi avtomatik hisoblanadi.
+          Har bir tur bo'yicha maydonni kiriting. "Amaldagi jami" avtomatik
+          hisoblanadi.
         </p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <Field label="Ekin yeri">

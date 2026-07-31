@@ -309,33 +309,79 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
         <table className="border-collapse text-sm">
           <thead className="sticky top-0 z-10">
             <tr>
-              <th className={th}>№</th>
-              <th className={`${th} min-w-[130px]`}>Viloyat</th>
-              <th className={`${th} min-w-[150px]`}>Tuman</th>
-              <th className={`${th} min-w-[220px]`}>Obyekt (loyiha) nomi</th>
-              <th className={`${th} min-w-[180px]`}>Foydalanuvchi</th>
-              <th className={`${th} min-w-[170px]`}>Yer fondi toifasi</th>
-              <th className={th}>Qarordagi (ga)</th>
-              <th className={th}>Ekin (ga)</th>
-              <th className={th}>Daraxtzor (ga)</th>
-              <th className={th}>Yaylov (ga)</th>
-              <th className={th}>Boshqa (ga)</th>
-              <th className={`${th} bg-slate-200`}>Amaldagi jami (ga)</th>
-              <th className={`${th} bg-amber-100 text-amber-800`}>Farq (ga)</th>
-              <th className={`${th} min-w-[130px]`}>Holat</th>
-              <th className={`${th} min-w-[210px]`}>Bosqich</th>
-              <th className={`${th} min-w-[130px]`}>Zaxira qaror №</th>
-              <th className={`${th} min-w-[140px]`}>Zaxira sana</th>
-              <th className={`${th} min-w-[130px]`}>Ajratish qaror №</th>
-              <th className={`${th} min-w-[140px]`}>Ajratish sana</th>
-              <th className={`${th} min-w-[190px]`}>Toifa o'zgartirish talabi</th>
-              <th className={thCC}>T.o'zg. Ekin</th>
-              <th className={thCC}>T.o'zg. Daraxtzor</th>
-              <th className={thCC}>T.o'zg. Yaylov</th>
-              <th className={thCC}>T.o'zg. Boshqa</th>
-              <th className={`${th} min-w-[120px]`}>543-qaror</th>
-              <th className={`${th} min-w-[160px]`}>Izoh</th>
-              <th className={`${th} min-w-[160px]`}>Amallar</th>
+              <th className={th} rowSpan={2}>
+                №
+              </th>
+              <th className={`${th} min-w-[130px]`} rowSpan={2}>
+                Viloyat
+              </th>
+              <th className={`${th} min-w-[150px]`} rowSpan={2}>
+                Tuman
+              </th>
+              <th className={`${th} min-w-[220px]`} rowSpan={2}>
+                Obyekt (loyiha) nomi
+              </th>
+              <th className={`${th} min-w-[180px]`} rowSpan={2}>
+                Foydalanuvchi
+              </th>
+              <th className={`${th} min-w-[170px]`} rowSpan={2}>
+                Yer fondi toifasi
+              </th>
+              <th className={th} rowSpan={2}>
+                Qarordagi (ga)
+              </th>
+              <th className={`${th} bg-slate-200`} rowSpan={2}>
+                Amaldagi jami (ga)
+              </th>
+              <th className={th} colSpan={4}>
+                shundan yer turlari bo'yicha (ga)
+              </th>
+              <th className={`${th} bg-amber-100 text-amber-800`} rowSpan={2}>
+                Farq (ga)
+              </th>
+              <th className={`${th} min-w-[130px]`} rowSpan={2}>
+                Holat
+              </th>
+              <th className={`${th} min-w-[210px]`} rowSpan={2}>
+                Bosqich
+              </th>
+              <th className={`${th} min-w-[130px]`} rowSpan={2}>
+                Zaxira qaror №
+              </th>
+              <th className={`${th} min-w-[140px]`} rowSpan={2}>
+                Zaxira sana
+              </th>
+              <th className={`${th} min-w-[130px]`} rowSpan={2}>
+                Ajratish qaror №
+              </th>
+              <th className={`${th} min-w-[140px]`} rowSpan={2}>
+                Ajratish sana
+              </th>
+              <th className={`${th} min-w-[190px]`} rowSpan={2}>
+                Toifa o'zgartirish talabi
+              </th>
+              <th className={thCC} colSpan={4}>
+                shundan toifa o'zgartirish (ga)
+              </th>
+              <th className={`${th} min-w-[120px]`} rowSpan={2}>
+                543-qaror
+              </th>
+              <th className={`${th} min-w-[160px]`} rowSpan={2}>
+                Izoh
+              </th>
+              <th className={`${th} min-w-[160px]`} rowSpan={2}>
+                Amallar
+              </th>
+            </tr>
+            <tr>
+              <th className={th}>Ekin</th>
+              <th className={th}>Daraxtzor</th>
+              <th className={th}>Yaylov</th>
+              <th className={th}>Boshqa</th>
+              <th className={thCC}>Ekin</th>
+              <th className={thCC}>Daraxtzor</th>
+              <th className={thCC}>Yaylov</th>
+              <th className={thCC}>Boshqa</th>
             </tr>
           </thead>
           <tbody>
@@ -352,7 +398,7 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                 const reserveDone = isReserveDone(r.stage);
                 const allocDone = isAllocationDone(r.stage);
                 const ccActive = isCategoryChangeActive(r.categoryChangeStatus);
-                const ccInputCls = (v: number | null) =>
+                const ccInputCls = () =>
                   `${cellInput} text-right ${
                     ccActive ? "" : "bg-slate-100 text-slate-300"
                   }`;
@@ -428,6 +474,7 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                         ))}
                       </select>
                     </td>
+                    {/* Qarordagi */}
                     <td className={td}>
                       <input
                         type="number"
@@ -439,6 +486,13 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                         }
                       />
                     </td>
+                    {/* Amaldagi jami (yer turlaridan avtomatik) */}
+                    <td
+                      className={`${td} bg-slate-50 px-2 text-right font-medium text-slate-800`}
+                    >
+                      {num(total)}
+                    </td>
+                    {/* shundan yer turlari bo'yicha */}
                     <td className={td}>
                       <input
                         type="number"
@@ -483,14 +537,12 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                         }
                       />
                     </td>
-                    <td
-                      className={`${td} bg-slate-50 px-2 text-right font-medium text-slate-800`}
-                    >
-                      {num(total)}
-                    </td>
+                    {/* Farq */}
                     <td
                       className={`${td} px-2 text-right font-medium ${
-                        farq !== 0 ? "bg-amber-50 text-amber-700" : "text-slate-500"
+                        farq !== 0
+                          ? "bg-amber-50 text-amber-700"
+                          : "text-slate-500"
                       }`}
                     >
                       {num(farq)}
@@ -529,7 +581,9 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                         className={`${cellInput}${lockCls(reserveDone)}`}
                         value={r.reserveDecisionNumber}
                         disabled={reserveDone}
-                        title={reserveDone ? "Bajarilgan (zaxira qaror chiqdi)" : ""}
+                        title={
+                          reserveDone ? "Bajarilgan (zaxira qaror chiqdi)" : ""
+                        }
                         onChange={(e) =>
                           setField(r.id, "reserveDecisionNumber", e.target.value)
                         }
@@ -551,7 +605,11 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                         className={`${cellInput}${lockCls(allocDone)}`}
                         value={r.allocationDecisionNumber}
                         disabled={allocDone}
-                        title={allocDone ? "Bajarilgan (yer ajratish qarori chiqdi)" : ""}
+                        title={
+                          allocDone
+                            ? "Bajarilgan (yer ajratish qarori chiqdi)"
+                            : ""
+                        }
                         onChange={(e) =>
                           setField(
                             r.id,
@@ -596,7 +654,7 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                       <input
                         type="number"
                         step="0.0001"
-                        className={ccInputCls(r.ccEkin)}
+                        className={ccInputCls()}
                         value={ccActive ? r.ccEkin ?? "" : ""}
                         disabled={!ccActive}
                         onChange={(e) => setNum(r.id, "ccEkin", e.target.value)}
@@ -606,7 +664,7 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                       <input
                         type="number"
                         step="0.0001"
-                        className={ccInputCls(r.ccDaraxtzor)}
+                        className={ccInputCls()}
                         value={ccActive ? r.ccDaraxtzor ?? "" : ""}
                         disabled={!ccActive}
                         onChange={(e) =>
@@ -618,7 +676,7 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                       <input
                         type="number"
                         step="0.0001"
-                        className={ccInputCls(r.ccYaylov)}
+                        className={ccInputCls()}
                         value={ccActive ? r.ccYaylov ?? "" : ""}
                         disabled={!ccActive}
                         onChange={(e) =>
@@ -630,7 +688,7 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                       <input
                         type="number"
                         step="0.0001"
-                        className={ccInputCls(r.ccBoshqa)}
+                        className={ccInputCls()}
                         value={ccActive ? r.ccBoshqa ?? "" : ""}
                         disabled={!ccActive}
                         onChange={(e) =>
@@ -700,6 +758,9 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                 <td className={`${td} px-2 text-right`}>
                   {num(totals.areaDecree)}
                 </td>
+                <td className={`${td} bg-slate-200 px-2 text-right`}>
+                  {num(totals.total)}
+                </td>
                 <td className={`${td} px-2 text-right`}>{num(totals.areaEkin)}</td>
                 <td className={`${td} px-2 text-right`}>
                   {num(totals.areaDaraxtzor)}
@@ -709,9 +770,6 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                 </td>
                 <td className={`${td} px-2 text-right`}>
                   {num(totals.areaBoshqa)}
-                </td>
-                <td className={`${td} bg-slate-200 px-2 text-right`}>
-                  {num(totals.total)}
                 </td>
                 <td className={`${td} bg-amber-100 px-2 text-right text-amber-800`}>
                   {num(farqTotal)}
@@ -738,16 +796,17 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
 
       <div className="space-y-1 text-xs text-slate-500">
         <p>
-          💡 Katakni bosib to'g'ridan-to'g'ri yozing. O'zgargan qatorlar sariq
-          bo'ladi — "Saqlash" bilan saqlang.
+          💡 Katakni bosib to'g'ridan-to'g'ri yozing. "Amaldagi jami" yer
+          turlaridan avtomatik jamlanadi. O'zgargan qatorlar sariq bo'ladi —
+          "Saqlash" bilan saqlang.
         </p>
         <p>
           🟢 <span className="text-green-700">Yashil</span> kataklar — bosqich
           bajarilgan (masalan zaxira qaror chiqqan) va tahrirlash yopilgan.
         </p>
         <p>
-          🟣 <span className="text-purple-700">Binafsha</span> "T.o'zg." ustunlari
-          faqat "Toifa o'zgartirish talabi" tanlangach faollashadi.
+          🟣 <span className="text-purple-700">Binafsha</span> "toifa
+          o'zgartirish" ustunlari faqat talab tanlangach faollashadi.
         </p>
       </div>
     </div>
