@@ -2,7 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
 import { Card, CardHeader } from "@/components/ui";
-import { formatArea } from "@/lib/utils";
+import { formatArea, plotTotalArea } from "@/lib/utils";
+import { PROCESS_STAGES, LAND_TYPES, LAND_LOCATIONS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -24,14 +25,20 @@ function StatCard({
   );
 }
 
-function DistributionTable({
+function BarTable({
   title,
   rows,
+  unit,
 }: {
   title: string;
-  rows: { label: string; count: number }[];
+  rows: { label: string; count: number; area?: number }[];
+  unit: "count" | "area";
 }) {
-  const total = rows.reduce((s, r) => s + r.count, 0) || 1;
+  const max =
+    Math.max(
+      1,
+      ...rows.map((r) => (unit === "area" ? r.area ?? 0 : r.count))
+    ) || 1;
   return (
     <Card>
       <CardHeader title={title} />
@@ -41,20 +48,26 @@ function DistributionTable({
             Ma'lumot yo'q
           </div>
         ) : (
-          rows.map((r) => (
-            <div key={r.label} className="px-4 py-2.5">
-              <div className="mb-1 flex items-center justify-between text-sm">
-                <span className="text-slate-700">{r.label}</span>
-                <span className="font-medium text-slate-800">{r.count}</span>
+          rows.map((r) => {
+            const v = unit === "area" ? r.area ?? 0 : r.count;
+            return (
+              <div key={r.label} className="px-4 py-2.5">
+                <div className="mb-1 flex items-center justify-between gap-2 text-sm">
+                  <span className="text-slate-700">{r.label}</span>
+                  <span className="whitespace-nowrap font-medium text-slate-800">
+                    {r.count} ta
+                    {unit === "area" ? ` · ${formatArea(r.area ?? 0)}` : ""}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-brand-500"
+                    style={{ width: `${(v / max) * 100}%` }}
+                  />
+                </div>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-brand-500"
-                  style={{ width: `${(r.count / total) * 100}%` }}
-                />
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </Card>
@@ -64,57 +77,71 @@ function DistributionTable({
 export default async function DashboardPage() {
   const user = await getCurrentUser();
 
-  const [
-    total,
-    areaAgg,
-    reservedCount,
-    byCategory,
-    byStatus,
-    byAlloc543,
-    catChangeNeeded,
-    docCount,
-  ] = await Promise.all([
-    prisma.landPlot.count(),
-    prisma.landPlot.aggregate({
-      _sum: { areaDecree: true, areaActual: true },
-    }),
-    prisma.landPlot.count({ where: { reserved: true } }),
-    prisma.landPlot.groupBy({
-      by: ["landCategory"],
-      _count: { _all: true },
-    }),
-    prisma.landPlot.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.landPlot.groupBy({
-      by: ["alloc543Status"],
-      _count: { _all: true },
-    }),
-    prisma.landPlot.count({
-      where: {
-        categoryChangeStatus: {
-          in: ["O'zgartirish talab etiladi", "Taklif kiritilgan"],
-        },
+  const [plots, docCount] = await Promise.all([
+    prisma.landPlot.findMany({
+      select: {
+        areaDecree: true,
+        areaEkin: true,
+        areaDaraxtzor: true,
+        areaYaylov: true,
+        areaBoshqa: true,
+        stage: true,
+        initialLocation: true,
+        landCategory: true,
+        categoryChangeStatus: true,
       },
     }),
     prisma.document.count(),
   ]);
 
-  const categoryRows = byCategory
-    .map((c) => ({
-      label: c.landCategory || "Belgilanmagan",
-      count: c._count._all,
-    }))
+  const total = plots.length;
+  const decreeSum = plots.reduce((s, p) => s + (p.areaDecree ?? 0), 0);
+  const actualSum = plots.reduce((s, p) => s + plotTotalArea(p), 0);
+
+  // Bosqichlar bo'yicha (soni + maydoni)
+  const stageRows = PROCESS_STAGES.map((stage) => {
+    const items = plots.filter((p) => p.stage === stage);
+    return {
+      label: stage,
+      count: items.length,
+      area: items.reduce((s, p) => s + plotTotalArea(p), 0),
+    };
+  }).filter((r) => r.count > 0);
+
+  // Yer turlari bo'yicha maydon
+  const landTypeRows = LAND_TYPES.map((t) => {
+    const area = plots.reduce(
+      (s, p) => s + ((p[t.key as keyof typeof p] as number | null) ?? 0),
+      0
+    );
+    return { label: t.label, count: 0, area };
+  });
+
+  // Holat (foydalanuvchida / zaxirada) bo'yicha
+  const locationRows = LAND_LOCATIONS.map((loc) => {
+    const items = plots.filter((p) => p.initialLocation === loc);
+    return {
+      label: loc,
+      count: items.length,
+      area: items.reduce((s, p) => s + plotTotalArea(p), 0),
+    };
+  }).filter((r) => r.count > 0);
+
+  // Toifalar bo'yicha
+  const categoryMap = new Map<string, number>();
+  for (const p of plots) {
+    const key = p.landCategory || "Belgilanmagan";
+    categoryMap.set(key, (categoryMap.get(key) || 0) + 1);
+  }
+  const categoryRows = Array.from(categoryMap.entries())
+    .map(([label, count]) => ({ label, count }))
     .sort((a, b) => b.count - a.count);
 
-  const statusRows = byStatus
-    .map((s) => ({ label: s.status || "Belgilanmagan", count: s._count._all }))
-    .sort((a, b) => b.count - a.count);
-
-  const alloc543Rows = byAlloc543
-    .map((a) => ({
-      label: a.alloc543Status || "Belgilanmagan",
-      count: a._count._all,
-    }))
-    .sort((a, b) => b.count - a.count);
+  const catChangeNeeded = plots.filter(
+    (p) =>
+      p.categoryChangeStatus === "Toifa o'zgartirishga kiritish lozim" ||
+      p.categoryChangeStatus === "Toifa o'zgartirishga kiritildi"
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -139,33 +166,43 @@ export default async function DashboardPage() {
         <StatCard label="Jami uchastkalar" value={total} />
         <StatCard
           label="Qarordagi umumiy maydon"
-          value={formatArea(areaAgg._sum.areaDecree ?? 0)}
+          value={formatArea(decreeSum)}
         />
         <StatCard
           label="Amaldagi umumiy maydon"
-          value={formatArea(areaAgg._sum.areaActual ?? 0)}
-        />
-        <StatCard label="Zaxiraga olingan" value={reservedCount} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Toifa o'zgartirish kerak"
-          value={catChangeNeeded}
-          sub="Talab etiladi yoki taklif kiritilgan"
+          value={formatArea(actualSum)}
         />
         <StatCard label="Yuklangan hujjatlar" value={docCount} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <DistributionTable
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <BarTable
+          title="Jarayon bosqichlari bo'yicha"
+          rows={stageRows}
+          unit="area"
+        />
+        <BarTable
+          title="Yer turlari bo'yicha maydon"
+          rows={landTypeRows}
+          unit="area"
+        />
+        <BarTable
+          title="Holat bo'yicha (foydalanuvchida / zaxirada)"
+          rows={locationRows}
+          unit="area"
+        />
+        <BarTable
           title="Yer fondi toifalari bo'yicha"
           rows={categoryRows}
+          unit="count"
         />
-        <DistributionTable title="Holati bo'yicha" rows={statusRows} />
-        <DistributionTable
-          title="543-qaror bo'yicha ajratilishi"
-          rows={alloc543Rows}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          label="Toifa o'zgartirish jarayonida"
+          value={catChangeNeeded}
+          sub="Kiritish lozim yoki kiritilgan"
         />
       </div>
     </div>

@@ -20,6 +20,13 @@ const numOrNull = z.preprocess(
   z.number().nonnegative("Manfiy bo'lishi mumkin emas").nullable()
 );
 
+// Sana (YYYY-MM-DD satri) yoki null -> Date | null
+const dateOrNull = z.preprocess((v) => {
+  if (v === "" || v === null || v === undefined) return null;
+  const d = new Date(String(v));
+  return isNaN(d.getTime()) ? null : d;
+}, z.date().nullable());
+
 export const plotSchema = z.object({
   projectName: z
     .string()
@@ -29,19 +36,34 @@ export const plotSchema = z.object({
     .string()
     .trim()
     .min(1, "Yerdan foydalanuvchi nomini kiriting"),
-  areaDecree: numOrNull,
-  areaActual: numOrNull,
   landCategory: strOrNull,
-  reserved: z.preprocess((v) => Boolean(v), z.boolean()).default(false),
-  reserveNote: strOrNull,
-  categoryChangeStatus: strOrNull,
-  categoryChangeNote: strOrNull,
-  allocationDecision: strOrNull,
-  alloc543Status: strOrNull,
-  status: z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? "Yangi" : v),
+  areaDecree: numOrNull,
+  // Yer turlari (ga)
+  areaEkin: numOrNull,
+  areaDaraxtzor: numOrNull,
+  areaYaylov: numOrNull,
+  areaBoshqa: numOrNull,
+  // Dastlabki holat
+  initialLocation: strOrNull,
+  // Jarayon bosqichi
+  stage: z.preprocess(
+    (v) =>
+      v === "" || v === null || v === undefined
+        ? "Zaxira qarorga kiritish lozim"
+        : v,
     z.string().trim().min(1)
   ),
+  // Zaxira qarori
+  reserveDecisionNumber: strOrNull,
+  reserveDecisionDate: dateOrNull,
+  // Yer ajratish qarori
+  allocationDecisionNumber: strOrNull,
+  allocationDecisionDate: dateOrNull,
+  // Toifa o'zgartirish
+  categoryChangeStatus: strOrNull,
+  categoryChangeNote: strOrNull,
+  // 543 va izoh
+  alloc543Status: strOrNull,
   note: strOrNull,
 });
 

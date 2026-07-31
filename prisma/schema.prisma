@@ -33,31 +33,38 @@ model LandPlot {
   // Yerdan foydalanuvchi nomi
   landUser String
 
-  // Qarordagi yer maydoni (gektar)
-  areaDecree Float?
-
-  // Amaldagi yer maydoni (gektar)
-  areaActual Float?
-
   // Yer fondi toifasi (qaysi toifaga tegishli)
   landCategory String?
 
-  // Zaxiraga olinganligi
-  reserved   Boolean @default(false)
-  reserveNote String?
+  // Qarordagi jami yer maydoni (gektar)
+  areaDecree Float?
+
+  // Yer turlari (amaldagi maydon, gektar). Yig'indisi = amaldagi jami maydon.
+  areaEkin      Float? // Ekin yeri
+  areaDaraxtzor Float? // Ko'p yillik daraxtzorlar
+  areaYaylov    Float? // Yaylov
+  areaBoshqa    Float? // Boshqa yerlar
+
+  // Yerning dastlabki holati: Foydalanuvchida | Zaxirada
+  initialLocation String?
+
+  // Jarayon bosqichi (joriy holat)
+  stage String @default("Zaxira qarorga kiritish lozim")
+
+  // Zaxira qarori
+  reserveDecisionNumber String?
+  reserveDecisionDate   DateTime?
+
+  // Yer ajratish qarori
+  allocationDecisionNumber String?
+  allocationDecisionDate   DateTime?
 
   // Toifa o'zgartirish holati (talab etiladimi / taklif kiritilganmi)
   categoryChangeStatus String?
   categoryChangeNote   String?
 
-  // Yer ajratish qarori (raqami / nomi)
-  allocationDecision String?
-
   // 543-son qaror bo'yicha ajratilishi (Ha / Yo'q / Jarayonda)
   alloc543Status String?
-
-  // Umumiy holati
-  status String @default("Yangi")
 
   // Qo'shimcha izoh
   note String?

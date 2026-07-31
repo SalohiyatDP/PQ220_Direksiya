@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { Card, CardHeader, Badge } from "@/components/ui";
 import { PlotActions } from "@/components/PlotActions";
 import { DocumentsSection } from "@/components/DocumentsSection";
-import { formatArea, formatDate } from "@/lib/utils";
+import { formatArea, formatDate, plotTotalArea } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +37,8 @@ export default async function PlotDetailPage({
   });
   if (!plot) notFound();
 
+  const total = plotTotalArea(plot);
+
   const documents = plot.documents.map((d) => ({
     id: d.id,
     docType: d.docType,
@@ -64,42 +66,79 @@ export default async function PlotDetailPage({
         <PlotActions id={plot.id} />
       </div>
 
+      {/* Asosiy ma'lumotlar */}
       <Card>
         <CardHeader
-          title="Ma'lumotlar"
-          actions={<Badge color="blue">{plot.status}</Badge>}
+          title="Asosiy ma'lumotlar"
+          actions={<Badge color="blue">{plot.stage}</Badge>}
         />
         <dl className="divide-y divide-slate-100">
-          <Row
-            label="Hudud va loyiha nomi"
-            value={plot.projectName}
-          />
+          <Row label="Hudud va loyiha nomi" value={plot.projectName} />
           <Row label="Yerdan foydalanuvchi" value={plot.landUser} />
+          <Row label="Yer fondi toifasi" value={plot.landCategory || "—"} />
+          <Row label="Qarordagi yer maydoni" value={formatArea(plot.areaDecree)} />
+          <Row label="Dastlabki holat" value={plot.initialLocation || "—"} />
           <Row
-            label="Qarordagi yer maydoni"
-            value={formatArea(plot.areaDecree)}
+            label="Jarayon bosqichi"
+            value={<Badge color="amber">{plot.stage}</Badge>}
           />
+        </dl>
+      </Card>
+
+      {/* Yer turlari */}
+      <Card>
+        <CardHeader title="Yer turlari (amaldagi maydon)" />
+        <dl className="divide-y divide-slate-100">
+          <Row label="Ekin yeri" value={formatArea(plot.areaEkin)} />
           <Row
-            label="Amaldagi yer maydoni"
-            value={formatArea(plot.areaActual)}
+            label="Ko'p yillik daraxtzorlar"
+            value={formatArea(plot.areaDaraxtzor)}
           />
+          <Row label="Yaylov" value={formatArea(plot.areaYaylov)} />
+          <Row label="Boshqa yerlar" value={formatArea(plot.areaBoshqa)} />
+          <div className="grid grid-cols-1 gap-1 bg-slate-50 px-4 py-3 sm:grid-cols-3">
+            <dt className="text-sm font-semibold text-slate-700">
+              Amaldagi jami maydon
+            </dt>
+            <dd className="text-sm font-semibold text-slate-900 sm:col-span-2">
+              {formatArea(total)}
+            </dd>
+          </div>
+        </dl>
+      </Card>
+
+      {/* Qarorlar va toifa o'zgartirish */}
+      <Card>
+        <CardHeader title="Qarorlar va toifa o'zgartirish" />
+        <dl className="divide-y divide-slate-100">
           <Row
-            label="Yer fondi toifasi"
-            value={plot.landCategory || "—"}
-          />
-          <Row
-            label="Zaxiraga olingan"
+            label="Zaxira qarori"
             value={
-              plot.reserved ? (
-                <Badge color="amber">Ha</Badge>
-              ) : (
-                <Badge>Yo'q</Badge>
-              )
+              plot.reserveDecisionNumber || plot.reserveDecisionDate
+                ? `${plot.reserveDecisionNumber || "—"}${
+                    plot.reserveDecisionDate
+                      ? `, ${formatDate(plot.reserveDecisionDate)}`
+                      : ""
+                  }`
+                : "—"
             }
           />
-          {plot.reserveNote ? (
-            <Row label="Zaxira izohi" value={plot.reserveNote} />
-          ) : null}
+          <Row
+            label="Yer ajratish qarori"
+            value={
+              plot.allocationDecisionNumber || plot.allocationDecisionDate
+                ? `${plot.allocationDecisionNumber || "—"}${
+                    plot.allocationDecisionDate
+                      ? `, ${formatDate(plot.allocationDecisionDate)}`
+                      : ""
+                  }`
+                : "—"
+            }
+          />
+          <Row
+            label="543-qaror bo'yicha ajratilishi"
+            value={plot.alloc543Status || "—"}
+          />
           <Row
             label="Toifa o'zgartirish holati"
             value={plot.categoryChangeStatus || "—"}
@@ -110,19 +149,8 @@ export default async function PlotDetailPage({
               value={plot.categoryChangeNote}
             />
           ) : null}
-          <Row
-            label="Yer ajratish qarori"
-            value={plot.allocationDecision || "—"}
-          />
-          <Row
-            label="543-qaror bo'yicha ajratilishi"
-            value={plot.alloc543Status || "—"}
-          />
           {plot.note ? <Row label="Qo'shimcha izoh" value={plot.note} /> : null}
-          <Row
-            label="Qo'shilgan sana"
-            value={formatDate(plot.createdAt)}
-          />
+          <Row label="Qo'shilgan sana" value={formatDate(plot.createdAt)} />
         </dl>
       </Card>
 

@@ -12,29 +12,46 @@ export const LAND_CATEGORIES = [
   "Zaxira yerlar",
 ] as const;
 
+// Yer turlari (maydoni gektarda kiritiladi). Bularning yig'indisi = jami maydon.
+export const LAND_TYPES = [
+  { key: "areaEkin", label: "Ekin yeri" },
+  { key: "areaDaraxtzor", label: "Ko'p yillik daraxtzorlar" },
+  { key: "areaYaylov", label: "Yaylov" },
+  { key: "areaBoshqa", label: "Boshqa yerlar" },
+] as const;
+
+// Yerning dastlabki holati (qayerda turibdi)
+export const LAND_LOCATIONS = ["Foydalanuvchida", "Zaxirada"] as const;
+
+// Jarayon bosqichlari (ketma-ket). Har bir uchastkaning bitta joriy bosqichi bo'ladi.
+export const PROCESS_STAGES = [
+  "O'rmon fondidan hokimlik zaxirasiga qaytarish lozim",
+  "Zaxira qarorga kiritish lozim",
+  "Zaxira qarorga kiritildi",
+  "Zaxira qaror chiqdi",
+  "Yer ajratish qaroriga kiritish lozim",
+  "Yer ajratish qaroriga kiritildi",
+  "Yer ajratish qarori chiqdi",
+] as const;
+
+export const DEFAULT_STAGE = "Zaxira qarorga kiritish lozim";
+
 // Toifa o'zgartirish holati
 export const CATEGORY_CHANGE_STATUSES = [
   "Talab etilmaydi",
-  "O'zgartirish talab etiladi",
-  "Taklif kiritilgan",
-  "O'zgartirilgan",
+  "Toifa o'zgartirishga kiritish lozim",
+  "Toifa o'zgartirishga kiritildi",
+  "Toifa o'zgartirildi",
 ] as const;
 
 // 543-son qaror bo'yicha ajratilishi
 export const ALLOC543_STATUSES = ["Ajratilgan", "Ajratilmagan", "Jarayonda"] as const;
 
-// Yer uchastkasining umumiy holati
-export const PLOT_STATUSES = [
-  "Yangi",
-  "Jarayonda",
-  "Hujjatlar tayyorlanmoqda",
-  "Yakunlangan",
-] as const;
-
 // Hujjat turlari
 export const DOC_TYPES = [
-  { value: "RESERVE", label: "Zaxira hujjati" },
-  { value: "ALLOCATION", label: "Yer ajratish qarori" },
+  { value: "FOREST", label: "O'rmondan zaxiraga olish hujjati" },
+  { value: "RESERVE", label: "Zaxira qarori hujjati" },
+  { value: "ALLOCATION", label: "Yer ajratish qarori hujjati" },
   { value: "CATEGORY_CHANGE", label: "Toifa o'zgartirish hujjati" },
   { value: "OTHER", label: "Boshqa hujjat" },
 ] as const;
