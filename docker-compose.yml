@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    container_name: pq220_direksiya
+    ports:
+      - "3000:3000"
+    environment:
+      # Ma'lumotlar bazasi va hujjatlar konteyner ichidagi /app/data_base da,
+      # u pastdagi volume orqali host ./data_base papkasiga bog'langan.
+      DATABASE_URL: "file:/app/data_base/app.db"
+      UPLOAD_DIR: "/app/data_base/uploads"
+      # Serverda ALBATTA o'zgartiring (.env fayl orqali yoki shu yerda):
+      AUTH_SECRET: "${AUTH_SECRET:-ozgartiring-bu-maxfiy-kalitni-uzun-va-tasodifiy}"
+      DEFAULT_ADMIN_USERNAME: "${DEFAULT_ADMIN_USERNAME:-admin}"
+      DEFAULT_ADMIN_PASSWORD: "${DEFAULT_ADMIN_PASSWORD:-admin123}"
+      DEFAULT_ADMIN_NAME: "${DEFAULT_ADMIN_NAME:-Bosh hisobchi}"
+      NODE_ENV: "production"
+    volumes:
+      # BARCHA ma'lumotlar shu papkada saqlanadi (ko'chma).
+      - ./data_base:/app/data_base
+    restart: unless-stopped

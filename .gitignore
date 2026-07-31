@@ -1,0 +1,39 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# local env files
+.env
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# ma'lumotlar bazasi (data_base papkasi lokal ma'lumotlarni saqlaydi, git'ga tushmasin)
+/data_base/app.db
+/data_base/app.db-journal
+/data_base/app.db-wal
+/data_base/app.db-shm
+/data_base/uploads/*
+!/data_base/uploads/.gitkeep
+
+# prisma
+/prisma/dev.db

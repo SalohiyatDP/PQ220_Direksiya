@@ -1,0 +1,95 @@
+// PQ-220 Namangan direksiyasi - yer uchastkalari hisobi
+// Ma'lumotlar bazasi: SQLite (data_base/app.db). Butun baza bitta faylda saqlanadi.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Tizim foydalanuvchilari
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  name         String
+  // ADMIN = hisobot yurituvchi (to'liq huquq), VIEWER = ko'ruvchi (faqat statistika)
+  role         String   @default("VIEWER")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Yer uchastkasi (hisob birligi)
+model LandPlot {
+  id Int @id @default(autoincrement())
+
+  // Hudud va amalga oshiriladigan loyiha nomi
+  projectName String
+
+  // Yerdan foydalanuvchi nomi
+  landUser String
+
+  // Qarordagi yer maydoni (gektar)
+  areaDecree Float?
+
+  // Amaldagi yer maydoni (gektar)
+  areaActual Float?
+
+  // Yer fondi toifasi (qaysi toifaga tegishli)
+  landCategory String?
+
+  // Zaxiraga olinganligi
+  reserved   Boolean @default(false)
+  reserveNote String?
+
+  // Toifa o'zgartirish holati (talab etiladimi / taklif kiritilganmi)
+  categoryChangeStatus String?
+  categoryChangeNote   String?
+
+  // Yer ajratish qarori (raqami / nomi)
+  allocationDecision String?
+
+  // 543-son qaror bo'yicha ajratilishi (Ha / Yo'q / Jarayonda)
+  alloc543Status String?
+
+  // Umumiy holati
+  status String @default("Yangi")
+
+  // Qo'shimcha izoh
+  note String?
+
+  documents Document[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Yer uchastkasiga biriktirilgan hujjatlar (PDF / Excel / Word) + raqami + sanasi
+model Document {
+  id Int @id @default(autoincrement())
+
+  landPlot   LandPlot @relation(fields: [landPlotId], references: [id], onDelete: Cascade)
+  landPlotId Int
+
+  // Hujjat turi: RESERVE (zaxira), ALLOCATION (yer ajratish qarori),
+  // CATEGORY_CHANGE (toifa o'zgartirish), OTHER (boshqa)
+  docType String @default("OTHER")
+
+  title  String? // hujjat nomi/tavsifi
+  number String? // hujjat raqami
+  date   DateTime? // hujjat sanasi
+
+  // Fizik fayl (data_base/uploads ichida)
+  fileName     String // serverda saqlangan nom
+  originalName String // asl nom
+  mimeType     String
+  size         Int
+
+  createdAt DateTime @default(now())
+
+  @@index([landPlotId])
+}
