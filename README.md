@@ -8,6 +8,7 @@ doimiy foydalanish huquqida biriktiriladigan yer uchastkalarini hisobga olish uc
 
 ## Imkoniyatlar
 
+- **Excel kabi jadval** ko'rinishida yuritish — katakchalarni bevosita tahrirlash, yangi qator qo'shish, pastda "Jami" qatori
 - Yer uchastkalarini qo'shish, tahrirlash, o'chirish va ko'rish
 - Har bir uchastka bo'yicha to'liq ma'lumot:
   - Hudud va amalga oshiriladigan loyiha nomi
