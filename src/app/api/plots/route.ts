@@ -14,7 +14,6 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim();
   const category = searchParams.get("category")?.trim();
-  const stage = searchParams.get("stage")?.trim();
   const location = searchParams.get("location")?.trim();
 
   const where: Record<string, unknown> = {};
@@ -22,12 +21,9 @@ export async function GET(req: Request) {
     where.OR = [
       { projectName: { contains: q } },
       { landUser: { contains: q } },
-      { reserveDecisionNumber: { contains: q } },
-      { allocationDecisionNumber: { contains: q } },
     ];
   }
   if (category) where.landCategory = category;
-  if (stage) where.stage = stage;
   if (location) where.initialLocation = location;
 
   const plots = await prisma.landPlot.findMany({

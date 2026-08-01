@@ -12,7 +12,7 @@ export const LAND_CATEGORIES = [
   "Zaxira yerlar",
 ] as const;
 
-// Yer turlari (maydoni gektarda kiritiladi). Bularning yig'indisi = jami maydon.
+// Yer turlari (maydoni gektarda kiritiladi). Bularning yig'indisi = amaldagi jami maydon.
 export const LAND_TYPES = [
   { key: "areaEkin", label: "Ekin yeri" },
   { key: "areaDaraxtzor", label: "Ko'p yillik daraxtzorlar" },
@@ -60,55 +60,86 @@ export const NAMANGAN_DISTRICTS = [
   "Davlatobod tumani",
 ] as const;
 
-// Jarayon bosqichlari (ketma-ket). Har bir uchastkaning bitta joriy bosqichi bo'ladi.
-export const PROCESS_STAGES = [
-  "O'rmon fondidan hokimlik zaxirasiga qaytarish lozim",
+/* --------------------- Jarayon holatlari (har biri alohida) --------------------- */
+
+// Zaxira jarayoni
+export const RESERVE_STATUSES = [
+  "Talab etilmaydi",
   "Zaxira qarorga kiritish lozim",
   "Zaxira qarorga kiritildi",
   "Zaxira qaror chiqdi",
+] as const;
+export const DEFAULT_RESERVE_STATUS = "Zaxira qarorga kiritish lozim";
+export const RESERVE_DONE = "Zaxira qaror chiqdi";
+
+// Yer ajratish jarayoni
+export const ALLOCATION_STATUSES = [
+  "Talab etilmaydi",
   "Yer ajratish qaroriga kiritish lozim",
   "Yer ajratish qaroriga kiritildi",
   "Yer ajratish qarori chiqdi",
 ] as const;
+export const DEFAULT_ALLOCATION_STATUS = "Yer ajratish qaroriga kiritish lozim";
+export const ALLOCATION_DONE = "Yer ajratish qarori chiqdi";
 
-export const DEFAULT_STAGE = "Zaxira qarorga kiritish lozim";
-
-// Bosqich "bajarilgan" chegaralari
-export const STAGE_RESERVE_DONE = "Zaxira qaror chiqdi";
-export const STAGE_ALLOCATION_DONE = "Yer ajratish qarori chiqdi";
-
-// Bosqich indeksi (tartib raqami). Topilmasa -1.
-export function stageIndex(stage: string): number {
-  return (PROCESS_STAGES as readonly string[]).indexOf(stage);
-}
-
-// Zaxira qarori bosqichi bajarilganmi (chiqdi yoki undan keyin)
-export function isReserveDone(stage: string): boolean {
-  return stageIndex(stage) >= stageIndex(STAGE_RESERVE_DONE);
-}
-
-// Yer ajratish bosqichi bajarilganmi
-export function isAllocationDone(stage: string): boolean {
-  return stageIndex(stage) >= stageIndex(STAGE_ALLOCATION_DONE);
-}
-
-// Toifa o'zgartirish holati
+// Toifa o'zgartirish jarayoni
 export const CATEGORY_CHANGE_STATUSES = [
   "Talab etilmaydi",
   "Toifa o'zgartirishga kiritish lozim",
   "Toifa o'zgartirishga kiritildi",
   "Toifa o'zgartirildi",
 ] as const;
+export const CATEGORY_CHANGE_DONE = "Toifa o'zgartirildi";
 
-// Toifa o'zgartirish talab qilinadimi (bo'sh yoki "Talab etilmaydi" bo'lmasa - ha)
-export function isCategoryChangeActive(status: string | null | undefined): boolean {
+// 543-son qaror bo'yicha yer ajratish jarayoni
+export const ALLOC543_STATUSES = [
+  "Talab etilmaydi",
+  "Talab etiladi",
+  "Jarayonga kiritildi",
+  "Yer ajratildi",
+] as const;
+export const ALLOC543_DONE = "Yer ajratildi";
+
+// --- Bajarilganlik helperlari (bajarilgan bo'lsa tegishli kataklar yopiladi) ---
+export function isReserveDone(status?: string | null): boolean {
+  return status === RESERVE_DONE;
+}
+export function isAllocationDone(status?: string | null): boolean {
+  return status === ALLOCATION_DONE;
+}
+export function isCategoryChangeDone(status?: string | null): boolean {
+  return status === CATEGORY_CHANGE_DONE;
+}
+export function isAlloc543Done(status?: string | null): boolean {
+  return status === ALLOC543_DONE;
+}
+
+// Toifa o'zgartirish talab qilinadimi (yer turlari ustunlarini faollashtirish uchun)
+export function isCategoryChangeActive(status?: string | null): boolean {
   return !!status && status !== "" && status !== "Talab etilmaydi";
 }
 
-// 543-son qaror bo'yicha ajratilishi
-export const ALLOC543_STATUSES = ["Ajratilgan", "Ajratilmagan", "Jarayonda"] as const;
+/* ------------------------------- Qaror turlari ------------------------------- */
 
-// Hujjat turlari
+export const DECISION_TYPES = [
+  { value: "RESERVE", label: "Zaxira qarori" },
+  { value: "ALLOCATION", label: "Yer ajratish qarori" },
+  { value: "CATEGORY_CHANGE", label: "Toifa o'zgartirish qarori" },
+  { value: "ALLOC543", label: "543-son qaror bo'yicha yer ajratish" },
+] as const;
+
+export type DecisionType =
+  | "RESERVE"
+  | "ALLOCATION"
+  | "CATEGORY_CHANGE"
+  | "ALLOC543";
+
+export function decisionTypeLabel(value: string): string {
+  return DECISION_TYPES.find((d) => d.value === value)?.label ?? value;
+}
+
+/* ---------------------------- Hujjat turlari (uchastka) ---------------------------- */
+
 export const DOC_TYPES = [
   { value: "RESERVE", label: "Zaxira qarori" },
   { value: "ALLOCATION", label: "Yer ajratish qarori" },
@@ -117,10 +148,11 @@ export const DOC_TYPES = [
 ] as const;
 
 export function docTypeLabel(value: string): string {
-  return DOC_TYPES.find((d) => d.value === value)?.label ?? "Boshqa hujjat";
+  return DOC_TYPES.find((d) => d.value === value)?.label ?? "Boshqa hujjatlar";
 }
 
-// Rollar
+/* ---------------------------------- Rollar ---------------------------------- */
+
 export const ROLES = [
   { value: "ADMIN", label: "Hisobot yurituvchi (to'liq huquq)" },
   { value: "VIEWER", label: "Ko'ruvchi (faqat statistika)" },
@@ -129,6 +161,8 @@ export const ROLES = [
 export function roleLabel(value: string): string {
   return ROLES.find((r) => r.value === value)?.label ?? value;
 }
+
+/* --------------------------- Fayl yuklash cheklovlari --------------------------- */
 
 // Yuklashga ruxsat etilgan fayl turlari (PDF, Excel, Word)
 export const ALLOWED_MIME_TYPES: Record<string, string> = {
@@ -142,3 +176,6 @@ export const ALLOWED_MIME_TYPES: Record<string, string> = {
 export const ALLOWED_EXTENSIONS = [".pdf", ".xls", ".xlsx", ".doc", ".docx"];
 
 export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024; // 20 MB
+
+// Brauzerda ko'rsatish mumkin bo'lgan (inline) turlar
+export const INLINE_VIEWABLE_MIME = ["application/pdf"];

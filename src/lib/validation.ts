@@ -27,6 +27,20 @@ const dateOrNull = z.preprocess((v) => {
   return isNaN(d.getTime()) ? null : d;
 }, z.date().nullable());
 
+// Butun son (ID) yoki null
+const intOrNull = z.preprocess((v) => {
+  if (v === "" || v === null || v === undefined || v === "0") return null;
+  const n = typeof v === "number" ? v : parseInt(String(v), 10);
+  return isNaN(n) || n <= 0 ? null : n;
+}, z.number().int().positive().nullable());
+
+// Holat maydoni uchun (bo'sh bo'lsa berilgan standart qiymatni qo'yadi)
+const statusWithDefault = (def: string) =>
+  z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? def : v),
+    z.string().trim().min(1)
+  );
+
 export const plotSchema = z.object({
   region: strOrNull,
   district: strOrNull,
@@ -47,30 +61,24 @@ export const plotSchema = z.object({
   areaBoshqa: numOrNull,
   // Dastlabki holat
   initialLocation: strOrNull,
-  // Jarayon bosqichi
-  stage: z.preprocess(
-    (v) =>
-      v === "" || v === null || v === undefined
-        ? "Zaxira qarorga kiritish lozim"
-        : v,
-    z.string().trim().min(1)
-  ),
-  // Zaxira qarori
-  reserveDecisionNumber: strOrNull,
-  reserveDecisionDate: dateOrNull,
-  // Yer ajratish qarori
-  allocationDecisionNumber: strOrNull,
-  allocationDecisionDate: dateOrNull,
-  // Toifa o'zgartirish
+  // Zaxira jarayoni
+  reserveStatus: statusWithDefault("Zaxira qarorga kiritish lozim"),
+  reserveDecisionId: intOrNull,
+  // Yer ajratish jarayoni
+  allocationStatus: statusWithDefault("Yer ajratish qaroriga kiritish lozim"),
+  allocationDecisionId: intOrNull,
+  // Toifa o'zgartirish jarayoni
   categoryChangeStatus: strOrNull,
   categoryChangeNote: strOrNull,
-  // Toifa o'zgartirish yer turlari (ga)
+  categoryChangeDecisionId: intOrNull,
   ccEkin: numOrNull,
   ccDaraxtzor: numOrNull,
   ccYaylov: numOrNull,
   ccBoshqa: numOrNull,
-  // 543 va izoh
+  // 543 jarayoni
   alloc543Status: strOrNull,
+  alloc543DecisionId: intOrNull,
+  // Izoh
   note: strOrNull,
 });
 
@@ -81,6 +89,14 @@ export const documentMetaSchema = z.object({
   title: strOrNull,
   number: strOrNull,
   date: strOrNull,
+});
+
+// Qaror metama'lumotlari (fayl alohida multipart orqali keladi)
+export const decisionMetaSchema = z.object({
+  type: z.enum(["RESERVE", "ALLOCATION", "CATEGORY_CHANGE", "ALLOC543"]),
+  number: strOrNull,
+  date: strOrNull,
+  note: strOrNull,
 });
 
 export const userCreateSchema = z.object({

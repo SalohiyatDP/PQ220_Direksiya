@@ -17,6 +17,7 @@ export function Nav({ user }: { user: SessionPayload }) {
   const links = [
     { href: "/", label: "Statistika" },
     ...(isAdmin ? [{ href: "/plots", label: "Yer uchastkalari" }] : []),
+    ...(isAdmin ? [{ href: "/decisions", label: "Qarorlar" }] : []),
     ...(isAdmin ? [{ href: "/users", label: "Foydalanuvchilar" }] : []),
   ];
 

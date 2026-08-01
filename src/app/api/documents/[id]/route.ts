@@ -38,12 +38,16 @@ export async function GET(
     );
   }
 
+  const { searchParams } = new URL(_req.url);
+  const view = searchParams.get("view") === "1";
+  const disposition = view ? "inline" : "attachment";
+
   const asciiName = doc.originalName.replace(/[^\x20-\x7e]/g, "_");
   return new NextResponse(new Uint8Array(data), {
     status: 200,
     headers: {
       "Content-Type": doc.mimeType || "application/octet-stream",
-      "Content-Disposition": `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(
+      "Content-Disposition": `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(
         doc.originalName
       )}`,
       "Content-Length": String(data.length),

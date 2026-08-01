@@ -20,7 +20,9 @@ doimiy foydalanish huquqida biriktiriladigan yer uchastkalarini hisobga olish uc
   - Yer ajratish qarori
   - 543-son qaror bo'yicha ajratilishi
   - Umumiy holati
-- **Hujjatlar** (PDF, Excel, Word) yuklash — har biriga raqam va sana bilan
+- **Qarorlar moduli** — zaxira, yer ajratish, toifa o'zgartirish va 543-qarorlarni bir marta kiritib, bir nechta uchastkaga biriktirish (jadvalda tanlash)
+- Har bir jarayon (zaxira / yer ajratish / toifa / 543) uchun alohida holat; bosqich bajarilganda tegishli kataklar yopiladi
+- **Hujjatlar** (PDF, Excel, Word) yuklash — har biriga raqam va sana bilan; PDF'ni brauzerda ko'rish
 - **Statistika** paneli — umumiy maydonlar, toifalar va holatlar bo'yicha taqsimot
 - **Foydalanuvchi rollari:**
   - **Hisobot yurituvchi (admin)** — barcha ma'lumotlarni kiritadi va boshqaradi

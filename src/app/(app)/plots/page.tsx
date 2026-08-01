@@ -1,9 +1,17 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
-import { PlotsGrid, type GridRow } from "@/components/PlotsGrid";
-import { toDateInput } from "@/lib/utils";
-import { DEFAULT_STAGE, DEFAULT_REGION } from "@/lib/constants";
+import {
+  PlotsGrid,
+  type GridRow,
+  type DecisionOption,
+} from "@/components/PlotsGrid";
+import { formatDate } from "@/lib/utils";
+import {
+  DEFAULT_REGION,
+  DEFAULT_RESERVE_STATUS,
+  DEFAULT_ALLOCATION_STATUS,
+} from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +20,15 @@ export default async function PlotsPage() {
   if (!user) redirect("/login");
   if (user.role !== "ADMIN") redirect("/");
 
-  const plots = await prisma.landPlot.findMany({
-    orderBy: { createdAt: "asc" },
-    include: { _count: { select: { documents: true } } },
-  });
+  const [plots, decisions] = await Promise.all([
+    prisma.landPlot.findMany({
+      orderBy: { createdAt: "asc" },
+      include: { _count: { select: { documents: true } } },
+    }),
+    prisma.decision.findMany({
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    }),
+  ]);
 
   const rows: GridRow[] = plots.map((p) => ({
     id: p.id,
@@ -30,20 +43,27 @@ export default async function PlotsPage() {
     areaYaylov: p.areaYaylov,
     areaBoshqa: p.areaBoshqa,
     initialLocation: p.initialLocation ?? "",
-    stage: p.stage ?? DEFAULT_STAGE,
-    reserveDecisionNumber: p.reserveDecisionNumber ?? "",
-    reserveDecisionDate: toDateInput(p.reserveDecisionDate),
-    allocationDecisionNumber: p.allocationDecisionNumber ?? "",
-    allocationDecisionDate: toDateInput(p.allocationDecisionDate),
+    reserveStatus: p.reserveStatus ?? DEFAULT_RESERVE_STATUS,
+    reserveDecisionId: p.reserveDecisionId,
+    allocationStatus: p.allocationStatus ?? DEFAULT_ALLOCATION_STATUS,
+    allocationDecisionId: p.allocationDecisionId,
     categoryChangeStatus: p.categoryChangeStatus ?? "",
+    categoryChangeDecisionId: p.categoryChangeDecisionId,
     ccEkin: p.ccEkin,
     ccDaraxtzor: p.ccDaraxtzor,
     ccYaylov: p.ccYaylov,
     ccBoshqa: p.ccBoshqa,
     alloc543Status: p.alloc543Status ?? "",
+    alloc543DecisionId: p.alloc543DecisionId,
     note: p.note ?? "",
     docCount: p._count.documents,
   }));
 
-  return <PlotsGrid initialRows={rows} />;
+  const decisionOptions: DecisionOption[] = decisions.map((d) => {
+    const numLabel = d.number?.trim() || "№ ko'rsatilmagan";
+    const dateLabel = d.date ? ` — ${formatDate(d.date)}` : "";
+    return { id: d.id, type: d.type, label: `${numLabel}${dateLabel}` };
+  });
+
+  return <PlotsGrid initialRows={rows} decisions={decisionOptions} />;
 }

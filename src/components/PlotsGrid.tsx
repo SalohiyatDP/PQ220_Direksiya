@@ -5,21 +5,31 @@ import Link from "next/link";
 import {
   LAND_CATEGORIES,
   LAND_LOCATIONS,
-  PROCESS_STAGES,
+  RESERVE_STATUSES,
+  ALLOCATION_STATUSES,
   CATEGORY_CHANGE_STATUSES,
   ALLOC543_STATUSES,
-  DEFAULT_STAGE,
+  DEFAULT_RESERVE_STATUS,
+  DEFAULT_ALLOCATION_STATUS,
   REGIONS,
   DEFAULT_REGION,
   NAMANGAN_DISTRICTS,
   isReserveDone,
   isAllocationDone,
+  isCategoryChangeDone,
+  isAlloc543Done,
   isCategoryChangeActive,
 } from "@/lib/constants";
 import { formatArea } from "@/lib/utils";
 
+export interface DecisionOption {
+  id: number;
+  type: string;
+  label: string;
+}
+
 export interface GridRow {
-  id: number; // yangi (saqlanmagan) qatorlar uchun manfiy vaqtinchalik id
+  id: number;
   isNew?: boolean;
   dirty?: boolean;
   saving?: boolean;
@@ -34,17 +44,18 @@ export interface GridRow {
   areaYaylov: number | null;
   areaBoshqa: number | null;
   initialLocation: string;
-  stage: string;
-  reserveDecisionNumber: string;
-  reserveDecisionDate: string;
-  allocationDecisionNumber: string;
-  allocationDecisionDate: string;
+  reserveStatus: string;
+  reserveDecisionId: number | null;
+  allocationStatus: string;
+  allocationDecisionId: number | null;
   categoryChangeStatus: string;
+  categoryChangeDecisionId: number | null;
   ccEkin: number | null;
   ccDaraxtzor: number | null;
   ccYaylov: number | null;
   ccBoshqa: number | null;
   alloc543Status: string;
+  alloc543DecisionId: number | null;
   note: string;
   docCount: number;
 }
@@ -65,17 +76,18 @@ function blankRow(): GridRow {
     areaYaylov: null,
     areaBoshqa: null,
     initialLocation: "",
-    stage: DEFAULT_STAGE,
-    reserveDecisionNumber: "",
-    reserveDecisionDate: "",
-    allocationDecisionNumber: "",
-    allocationDecisionDate: "",
+    reserveStatus: DEFAULT_RESERVE_STATUS,
+    reserveDecisionId: null,
+    allocationStatus: DEFAULT_ALLOCATION_STATUS,
+    allocationDecisionId: null,
     categoryChangeStatus: "",
+    categoryChangeDecisionId: null,
     ccEkin: null,
     ccDaraxtzor: null,
     ccYaylov: null,
     ccBoshqa: null,
     alloc543Status: "",
+    alloc543DecisionId: null,
     note: "",
     docCount: 0,
   };
@@ -94,7 +106,6 @@ function num(v: number): string {
   return v.toLocaleString("uz-UZ", { maximumFractionDigits: 4 });
 }
 
-// Katak uchun umumiy stillar
 const cellInput =
   "w-full border-0 bg-transparent px-2 py-1.5 text-sm text-slate-800 focus:bg-brand-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-brand-400 disabled:cursor-not-allowed";
 const cellSelect =
@@ -104,24 +115,77 @@ const th =
   "border border-slate-300 bg-slate-100 px-2 py-2 text-xs font-semibold text-slate-600 whitespace-nowrap";
 const thCC =
   "border border-slate-300 bg-purple-100 px-2 py-2 text-xs font-semibold text-purple-800 whitespace-nowrap";
+const doneCls = " bg-green-50 text-green-700";
 
-export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
+function DecisionSelect({
+  value,
+  options,
+  done,
+  onChange,
+}: {
+  value: number | null;
+  options: DecisionOption[];
+  done: boolean;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <select
+      className={`${cellSelect}${done ? doneCls : ""}`}
+      value={value == null ? "" : String(value)}
+      disabled={done}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">— qaror tanlanmagan —</option>
+      {options.map((o) => (
+        <option key={o.id} value={String(o.id)}>
+          {o.label}
+        </option>
+      ))}
+      {value != null && !options.some((o) => o.id === value) ? (
+        <option value={String(value)}>#{value}</option>
+      ) : null}
+    </select>
+  );
+}
+
+export function PlotsGrid({
+  initialRows,
+  decisions,
+}: {
+  initialRows: GridRow[];
+  decisions: DecisionOption[];
+}) {
   const [rows, setRows] = useState<GridRow[]>(initialRows);
   const [error, setError] = useState<string | null>(null);
+
+  const decByType = useMemo(() => {
+    const m: Record<string, DecisionOption[]> = {
+      RESERVE: [],
+      ALLOCATION: [],
+      CATEGORY_CHANGE: [],
+      ALLOC543: [],
+    };
+    for (const d of decisions) {
+      if (m[d.type]) m[d.type].push(d);
+    }
+    return m;
+  }, [decisions]);
 
   function update(id: number, patch: Partial<GridRow>) {
     setRows((rs) =>
       rs.map((r) => (r.id === id ? { ...r, ...patch, dirty: true } : r))
     );
   }
-
   function setField(id: number, field: keyof GridRow, value: string) {
     update(id, { [field]: value } as Partial<GridRow>);
   }
-
   function setNum(id: number, field: keyof GridRow, value: string) {
     const n = value === "" ? null : Number(value.replace(",", "."));
     update(id, { [field]: Number.isNaN(n) ? null : n } as Partial<GridRow>);
+  }
+  function setId(id: number, field: keyof GridRow, value: string) {
+    const n = value === "" ? null : Number(value);
+    update(id, { [field]: Number.isNaN(n as number) ? null : n } as Partial<GridRow>);
   }
 
   function addRow() {
@@ -152,17 +216,18 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
       areaYaylov: row.areaYaylov,
       areaBoshqa: row.areaBoshqa,
       initialLocation: row.initialLocation,
-      stage: row.stage,
-      reserveDecisionNumber: row.reserveDecisionNumber,
-      reserveDecisionDate: row.reserveDecisionDate,
-      allocationDecisionNumber: row.allocationDecisionNumber,
-      allocationDecisionDate: row.allocationDecisionDate,
+      reserveStatus: row.reserveStatus,
+      reserveDecisionId: row.reserveDecisionId,
+      allocationStatus: row.allocationStatus,
+      allocationDecisionId: row.allocationDecisionId,
       categoryChangeStatus: row.categoryChangeStatus,
+      categoryChangeDecisionId: row.categoryChangeDecisionId,
       ccEkin: row.ccEkin,
       ccDaraxtzor: row.ccDaraxtzor,
       ccYaylov: row.ccYaylov,
       ccBoshqa: row.ccBoshqa,
       alloc543Status: row.alloc543Status,
+      alloc543DecisionId: row.alloc543DecisionId,
       note: row.note,
     };
 
@@ -277,6 +342,12 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            href="/decisions"
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Qarorlar
+          </Link>
           <button
             onClick={addRow}
             className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
@@ -309,85 +380,47 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
         <table className="border-collapse text-sm">
           <thead className="sticky top-0 z-10">
             <tr>
-              <th className={th} rowSpan={2}>
-                №
-              </th>
-              <th className={`${th} min-w-[130px]`} rowSpan={2}>
-                Viloyat
-              </th>
-              <th className={`${th} min-w-[150px]`} rowSpan={2}>
-                Tuman
-              </th>
-              <th className={`${th} min-w-[220px]`} rowSpan={2}>
-                Obyekt (loyiha) nomi
-              </th>
-              <th className={`${th} min-w-[180px]`} rowSpan={2}>
-                Foydalanuvchi
-              </th>
-              <th className={`${th} min-w-[170px]`} rowSpan={2}>
-                Yer fondi toifasi
-              </th>
-              <th className={th} rowSpan={2}>
-                Qarordagi (ga)
-              </th>
-              <th className={`${th} bg-slate-200`} rowSpan={2}>
-                Amaldagi jami (ga)
-              </th>
-              <th className={th} colSpan={4}>
-                shundan yer turlari bo'yicha (ga)
-              </th>
-              <th className={`${th} bg-amber-100 text-amber-800`} rowSpan={2}>
-                Farq (ga)
-              </th>
-              <th className={`${th} min-w-[130px]`} rowSpan={2}>
-                Holat
-              </th>
-              <th className={`${th} min-w-[210px]`} rowSpan={2}>
-                Bosqich
-              </th>
-              <th className={`${th} min-w-[130px]`} rowSpan={2}>
-                Zaxira qaror №
-              </th>
-              <th className={`${th} min-w-[140px]`} rowSpan={2}>
-                Zaxira sana
-              </th>
-              <th className={`${th} min-w-[130px]`} rowSpan={2}>
-                Ajratish qaror №
-              </th>
-              <th className={`${th} min-w-[140px]`} rowSpan={2}>
-                Ajratish sana
-              </th>
-              <th className={`${th} min-w-[190px]`} rowSpan={2}>
-                Toifa o'zgartirish talabi
-              </th>
-              <th className={thCC} colSpan={4}>
-                shundan toifa o'zgartirish (ga)
-              </th>
-              <th className={`${th} min-w-[120px]`} rowSpan={2}>
-                543-qaror
-              </th>
-              <th className={`${th} min-w-[160px]`} rowSpan={2}>
-                Izoh
-              </th>
-              <th className={`${th} min-w-[160px]`} rowSpan={2}>
-                Amallar
-              </th>
+              <th className={th} rowSpan={2}>№</th>
+              <th className={`${th} min-w-[120px]`} rowSpan={2}>Viloyat</th>
+              <th className={`${th} min-w-[140px]`} rowSpan={2}>Tuman</th>
+              <th className={`${th} min-w-[200px]`} rowSpan={2}>Obyekt (loyiha) nomi</th>
+              <th className={`${th} min-w-[160px]`} rowSpan={2}>Foydalanuvchi</th>
+              <th className={`${th} min-w-[160px]`} rowSpan={2}>Yer fondi toifasi</th>
+              <th className={th} rowSpan={2}>Qarordagi (ga)</th>
+              <th className={`${th} bg-slate-200`} rowSpan={2}>Amaldagi jami (ga)</th>
+              <th className={th} colSpan={4}>shundan yer turlari (ga)</th>
+              <th className={`${th} bg-amber-100 text-amber-800`} rowSpan={2}>Farq (ga)</th>
+              <th className={`${th} min-w-[120px]`} rowSpan={2}>Holat</th>
+              <th className={`${th} bg-sky-100 text-sky-800`} colSpan={2}>Zaxira jarayoni</th>
+              <th className={`${th} bg-teal-100 text-teal-800`} colSpan={2}>Yer ajratish jarayoni</th>
+              <th className={`${thCC}`} colSpan={6}>Toifa o'zgartirish</th>
+              <th className={`${th} bg-orange-100 text-orange-800`} colSpan={2}>543 bo'yicha yer ajratish</th>
+              <th className={`${th} min-w-[150px]`} rowSpan={2}>Izoh</th>
+              <th className={`${th} min-w-[150px]`} rowSpan={2}>Amallar</th>
             </tr>
             <tr>
               <th className={th}>Ekin</th>
               <th className={th}>Daraxtzor</th>
               <th className={th}>Yaylov</th>
               <th className={th}>Boshqa</th>
+              <th className={`${th} bg-sky-50 min-w-[190px]`}>Holati</th>
+              <th className={`${th} bg-sky-50 min-w-[160px]`}>Qarori</th>
+              <th className={`${th} bg-teal-50 min-w-[210px]`}>Holati</th>
+              <th className={`${th} bg-teal-50 min-w-[160px]`}>Qarori</th>
+              <th className={`${thCC} min-w-[190px]`}>Talabi</th>
               <th className={thCC}>Ekin</th>
               <th className={thCC}>Daraxtzor</th>
               <th className={thCC}>Yaylov</th>
               <th className={thCC}>Boshqa</th>
+              <th className={`${thCC} min-w-[160px]`}>Qarori</th>
+              <th className={`${th} bg-orange-50 min-w-[150px]`}>Holati</th>
+              <th className={`${th} bg-orange-50 min-w-[160px]`}>Qarori</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={27} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={28} className="px-4 py-10 text-center text-slate-400">
                   Ma'lumot yo'q. "+ Qator qo'shish" tugmasini bosing.
                 </td>
               </tr>
@@ -395,15 +428,19 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
               rows.map((r, i) => {
                 const total = rowTotal(r);
                 const farq = (r.areaDecree ?? 0) - total;
-                const reserveDone = isReserveDone(r.stage);
-                const allocDone = isAllocationDone(r.stage);
+                const resDone = isReserveDone(r.reserveStatus);
+                const allocDone = isAllocationDone(r.allocationStatus);
+                const ccDone = isCategoryChangeDone(r.categoryChangeStatus);
+                const a543Done = isAlloc543Done(r.alloc543Status);
                 const ccActive = isCategoryChangeActive(r.categoryChangeStatus);
-                const ccInputCls = () =>
-                  `${cellInput} text-right ${
-                    ccActive ? "" : "bg-slate-100 text-slate-300"
-                  }`;
-                const lockCls = (done: boolean) =>
-                  done ? " bg-green-50 text-green-700" : "";
+                const ccEditable = ccActive && !ccDone;
+                const ccCls = `${cellInput} text-right ${
+                  !ccActive
+                    ? "bg-slate-100 text-slate-300"
+                    : ccDone
+                    ? doneCls
+                    : ""
+                }`;
                 return (
                   <tr
                     key={r.id}
@@ -411,22 +448,16 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                       r.dirty || r.isNew ? "bg-amber-50/60" : "hover:bg-slate-50"
                     }
                   >
-                    <td className={`${td} px-2 text-center text-slate-400`}>
-                      {i + 1}
-                    </td>
+                    <td className={`${td} px-2 text-center text-slate-400`}>{i + 1}</td>
                     <td className={td}>
                       <select
                         className={cellSelect}
                         value={r.region}
-                        onChange={(e) =>
-                          setField(r.id, "region", e.target.value)
-                        }
+                        onChange={(e) => setField(r.id, "region", e.target.value)}
                       >
                         <option value="">—</option>
                         {REGIONS.map((rg) => (
-                          <option key={rg} value={rg}>
-                            {rg}
-                          </option>
+                          <option key={rg} value={rg}>{rg}</option>
                         ))}
                       </select>
                     </td>
@@ -435,42 +466,32 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                         list="districts"
                         className={cellInput}
                         value={r.district}
-                        onChange={(e) =>
-                          setField(r.id, "district", e.target.value)
-                        }
+                        onChange={(e) => setField(r.id, "district", e.target.value)}
                       />
                     </td>
                     <td className={td}>
                       <input
                         className={cellInput}
                         value={r.projectName}
-                        onChange={(e) =>
-                          setField(r.id, "projectName", e.target.value)
-                        }
+                        onChange={(e) => setField(r.id, "projectName", e.target.value)}
                       />
                     </td>
                     <td className={td}>
                       <input
                         className={cellInput}
                         value={r.landUser}
-                        onChange={(e) =>
-                          setField(r.id, "landUser", e.target.value)
-                        }
+                        onChange={(e) => setField(r.id, "landUser", e.target.value)}
                       />
                     </td>
                     <td className={td}>
                       <select
                         className={cellSelect}
                         value={r.landCategory}
-                        onChange={(e) =>
-                          setField(r.id, "landCategory", e.target.value)
-                        }
+                        onChange={(e) => setField(r.id, "landCategory", e.target.value)}
                       >
                         <option value="">—</option>
                         {LAND_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
+                          <option key={c} value={c}>{c}</option>
                         ))}
                       </select>
                     </td>
@@ -481,265 +502,124 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
                         step="0.0001"
                         className={`${cellInput} text-right`}
                         value={r.areaDecree ?? ""}
-                        onChange={(e) =>
-                          setNum(r.id, "areaDecree", e.target.value)
-                        }
+                        onChange={(e) => setNum(r.id, "areaDecree", e.target.value)}
                       />
                     </td>
-                    {/* Amaldagi jami (yer turlaridan avtomatik) */}
-                    <td
-                      className={`${td} bg-slate-50 px-2 text-right font-medium text-slate-800`}
-                    >
+                    {/* Amaldagi jami */}
+                    <td className={`${td} bg-slate-50 px-2 text-right font-medium text-slate-800`}>
                       {num(total)}
                     </td>
-                    {/* shundan yer turlari bo'yicha */}
+                    {/* shundan yer turlari */}
                     <td className={td}>
-                      <input
-                        type="number"
-                        step="0.0001"
-                        className={`${cellInput} text-right`}
-                        value={r.areaEkin ?? ""}
-                        onChange={(e) =>
-                          setNum(r.id, "areaEkin", e.target.value)
-                        }
-                      />
+                      <input type="number" step="0.0001" className={`${cellInput} text-right`}
+                        value={r.areaEkin ?? ""} onChange={(e) => setNum(r.id, "areaEkin", e.target.value)} />
                     </td>
                     <td className={td}>
-                      <input
-                        type="number"
-                        step="0.0001"
-                        className={`${cellInput} text-right`}
-                        value={r.areaDaraxtzor ?? ""}
-                        onChange={(e) =>
-                          setNum(r.id, "areaDaraxtzor", e.target.value)
-                        }
-                      />
+                      <input type="number" step="0.0001" className={`${cellInput} text-right`}
+                        value={r.areaDaraxtzor ?? ""} onChange={(e) => setNum(r.id, "areaDaraxtzor", e.target.value)} />
                     </td>
                     <td className={td}>
-                      <input
-                        type="number"
-                        step="0.0001"
-                        className={`${cellInput} text-right`}
-                        value={r.areaYaylov ?? ""}
-                        onChange={(e) =>
-                          setNum(r.id, "areaYaylov", e.target.value)
-                        }
-                      />
+                      <input type="number" step="0.0001" className={`${cellInput} text-right`}
+                        value={r.areaYaylov ?? ""} onChange={(e) => setNum(r.id, "areaYaylov", e.target.value)} />
                     </td>
                     <td className={td}>
-                      <input
-                        type="number"
-                        step="0.0001"
-                        className={`${cellInput} text-right`}
-                        value={r.areaBoshqa ?? ""}
-                        onChange={(e) =>
-                          setNum(r.id, "areaBoshqa", e.target.value)
-                        }
-                      />
+                      <input type="number" step="0.0001" className={`${cellInput} text-right`}
+                        value={r.areaBoshqa ?? ""} onChange={(e) => setNum(r.id, "areaBoshqa", e.target.value)} />
                     </td>
                     {/* Farq */}
-                    <td
-                      className={`${td} px-2 text-right font-medium ${
-                        farq !== 0
-                          ? "bg-amber-50 text-amber-700"
-                          : "text-slate-500"
-                      }`}
-                    >
+                    <td className={`${td} px-2 text-right font-medium ${farq !== 0 ? "bg-amber-50 text-amber-700" : "text-slate-500"}`}>
                       {num(farq)}
                     </td>
+                    {/* Holat */}
                     <td className={td}>
-                      <select
-                        className={cellSelect}
-                        value={r.initialLocation}
-                        onChange={(e) =>
-                          setField(r.id, "initialLocation", e.target.value)
-                        }
-                      >
+                      <select className={cellSelect} value={r.initialLocation}
+                        onChange={(e) => setField(r.id, "initialLocation", e.target.value)}>
                         <option value="">—</option>
-                        {LAND_LOCATIONS.map((l) => (
-                          <option key={l} value={l}>
-                            {l}
-                          </option>
-                        ))}
+                        {LAND_LOCATIONS.map((l) => (<option key={l} value={l}>{l}</option>))}
                       </select>
                     </td>
-                    <td className={td}>
-                      <select
-                        className={cellSelect}
-                        value={r.stage}
-                        onChange={(e) => setField(r.id, "stage", e.target.value)}
-                      >
-                        {PROCESS_STAGES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
+                    {/* Zaxira jarayoni */}
+                    <td className={`${td}${resDone ? doneCls : ""}`}>
+                      <select className={`${cellSelect}${resDone ? doneCls : ""}`} value={r.reserveStatus}
+                        onChange={(e) => setField(r.id, "reserveStatus", e.target.value)}>
+                        {RESERVE_STATUSES.map((s) => (<option key={s} value={s}>{s}</option>))}
                       </select>
                     </td>
-                    <td className={`${td}${lockCls(reserveDone)}`}>
-                      <input
-                        className={`${cellInput}${lockCls(reserveDone)}`}
-                        value={r.reserveDecisionNumber}
-                        disabled={reserveDone}
-                        title={
-                          reserveDone ? "Bajarilgan (zaxira qaror chiqdi)" : ""
-                        }
-                        onChange={(e) =>
-                          setField(r.id, "reserveDecisionNumber", e.target.value)
-                        }
-                      />
+                    <td className={`${td}${resDone ? doneCls : ""}`}>
+                      <DecisionSelect value={r.reserveDecisionId} options={decByType.RESERVE} done={resDone}
+                        onChange={(v) => setId(r.id, "reserveDecisionId", v)} />
                     </td>
-                    <td className={`${td}${lockCls(reserveDone)}`}>
-                      <input
-                        type="date"
-                        className={`${cellInput}${lockCls(reserveDone)}`}
-                        value={r.reserveDecisionDate}
-                        disabled={reserveDone}
-                        onChange={(e) =>
-                          setField(r.id, "reserveDecisionDate", e.target.value)
-                        }
-                      />
+                    {/* Yer ajratish jarayoni */}
+                    <td className={`${td}${allocDone ? doneCls : ""}`}>
+                      <select className={`${cellSelect}${allocDone ? doneCls : ""}`} value={r.allocationStatus}
+                        onChange={(e) => setField(r.id, "allocationStatus", e.target.value)}>
+                        {ALLOCATION_STATUSES.map((s) => (<option key={s} value={s}>{s}</option>))}
+                      </select>
                     </td>
-                    <td className={`${td}${lockCls(allocDone)}`}>
-                      <input
-                        className={`${cellInput}${lockCls(allocDone)}`}
-                        value={r.allocationDecisionNumber}
-                        disabled={allocDone}
-                        title={
-                          allocDone
-                            ? "Bajarilgan (yer ajratish qarori chiqdi)"
-                            : ""
-                        }
-                        onChange={(e) =>
-                          setField(
-                            r.id,
-                            "allocationDecisionNumber",
-                            e.target.value
-                          )
-                        }
-                      />
+                    <td className={`${td}${allocDone ? doneCls : ""}`}>
+                      <DecisionSelect value={r.allocationDecisionId} options={decByType.ALLOCATION} done={allocDone}
+                        onChange={(v) => setId(r.id, "allocationDecisionId", v)} />
                     </td>
-                    <td className={`${td}${lockCls(allocDone)}`}>
-                      <input
-                        type="date"
-                        className={`${cellInput}${lockCls(allocDone)}`}
-                        value={r.allocationDecisionDate}
-                        disabled={allocDone}
-                        onChange={(e) =>
-                          setField(
-                            r.id,
-                            "allocationDecisionDate",
-                            e.target.value
-                          )
-                        }
-                      />
-                    </td>
-                    <td className={td}>
-                      <select
-                        className={cellSelect}
-                        value={r.categoryChangeStatus}
-                        onChange={(e) =>
-                          setField(r.id, "categoryChangeStatus", e.target.value)
-                        }
-                      >
+                    {/* Toifa o'zgartirish */}
+                    <td className={`${td}${ccDone ? doneCls : ""}`}>
+                      <select className={`${cellSelect}${ccDone ? doneCls : ""}`} value={r.categoryChangeStatus}
+                        onChange={(e) => setField(r.id, "categoryChangeStatus", e.target.value)}>
                         <option value="">—</option>
-                        {CATEGORY_CHANGE_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
+                        {CATEGORY_CHANGE_STATUSES.map((s) => (<option key={s} value={s}>{s}</option>))}
                       </select>
                     </td>
                     <td className={td}>
-                      <input
-                        type="number"
-                        step="0.0001"
-                        className={ccInputCls()}
-                        value={ccActive ? r.ccEkin ?? "" : ""}
-                        disabled={!ccActive}
-                        onChange={(e) => setNum(r.id, "ccEkin", e.target.value)}
-                      />
+                      <input type="number" step="0.0001" className={ccCls} disabled={!ccEditable}
+                        value={ccActive ? r.ccEkin ?? "" : ""} onChange={(e) => setNum(r.id, "ccEkin", e.target.value)} />
                     </td>
                     <td className={td}>
-                      <input
-                        type="number"
-                        step="0.0001"
-                        className={ccInputCls()}
-                        value={ccActive ? r.ccDaraxtzor ?? "" : ""}
-                        disabled={!ccActive}
-                        onChange={(e) =>
-                          setNum(r.id, "ccDaraxtzor", e.target.value)
-                        }
-                      />
+                      <input type="number" step="0.0001" className={ccCls} disabled={!ccEditable}
+                        value={ccActive ? r.ccDaraxtzor ?? "" : ""} onChange={(e) => setNum(r.id, "ccDaraxtzor", e.target.value)} />
                     </td>
                     <td className={td}>
-                      <input
-                        type="number"
-                        step="0.0001"
-                        className={ccInputCls()}
-                        value={ccActive ? r.ccYaylov ?? "" : ""}
-                        disabled={!ccActive}
-                        onChange={(e) =>
-                          setNum(r.id, "ccYaylov", e.target.value)
-                        }
-                      />
+                      <input type="number" step="0.0001" className={ccCls} disabled={!ccEditable}
+                        value={ccActive ? r.ccYaylov ?? "" : ""} onChange={(e) => setNum(r.id, "ccYaylov", e.target.value)} />
                     </td>
                     <td className={td}>
-                      <input
-                        type="number"
-                        step="0.0001"
-                        className={ccInputCls()}
-                        value={ccActive ? r.ccBoshqa ?? "" : ""}
-                        disabled={!ccActive}
-                        onChange={(e) =>
-                          setNum(r.id, "ccBoshqa", e.target.value)
-                        }
-                      />
+                      <input type="number" step="0.0001" className={ccCls} disabled={!ccEditable}
+                        value={ccActive ? r.ccBoshqa ?? "" : ""} onChange={(e) => setNum(r.id, "ccBoshqa", e.target.value)} />
                     </td>
-                    <td className={td}>
-                      <select
-                        className={cellSelect}
-                        value={r.alloc543Status}
-                        onChange={(e) =>
-                          setField(r.id, "alloc543Status", e.target.value)
-                        }
-                      >
+                    <td className={`${td}${ccDone ? doneCls : ""}`}>
+                      <DecisionSelect value={r.categoryChangeDecisionId} options={decByType.CATEGORY_CHANGE} done={ccDone}
+                        onChange={(v) => setId(r.id, "categoryChangeDecisionId", v)} />
+                    </td>
+                    {/* 543 */}
+                    <td className={`${td}${a543Done ? doneCls : ""}`}>
+                      <select className={`${cellSelect}${a543Done ? doneCls : ""}`} value={r.alloc543Status}
+                        onChange={(e) => setField(r.id, "alloc543Status", e.target.value)}>
                         <option value="">—</option>
-                        {ALLOC543_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
+                        {ALLOC543_STATUSES.map((s) => (<option key={s} value={s}>{s}</option>))}
                       </select>
                     </td>
-                    <td className={td}>
-                      <input
-                        className={cellInput}
-                        value={r.note}
-                        onChange={(e) => setField(r.id, "note", e.target.value)}
-                      />
+                    <td className={`${td}${a543Done ? doneCls : ""}`}>
+                      <DecisionSelect value={r.alloc543DecisionId} options={decByType.ALLOC543} done={a543Done}
+                        onChange={(v) => setId(r.id, "alloc543DecisionId", v)} />
                     </td>
+                    {/* Izoh */}
+                    <td className={td}>
+                      <input className={cellInput} value={r.note}
+                        onChange={(e) => setField(r.id, "note", e.target.value)} />
+                    </td>
+                    {/* Amallar */}
                     <td className={`${td} px-2`}>
                       <div className="flex items-center gap-1.5 whitespace-nowrap">
-                        <button
-                          onClick={() => saveRow(r.id)}
-                          disabled={r.saving || (!r.dirty && !r.isNew)}
-                          className="rounded bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-40"
-                        >
+                        <button onClick={() => saveRow(r.id)} disabled={r.saving || (!r.dirty && !r.isNew)}
+                          className="rounded bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-40">
                           {r.saving ? "..." : "Saqlash"}
                         </button>
                         {!r.isNew ? (
-                          <Link
-                            href={`/plots/${r.id}`}
-                            className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                          >
+                          <Link href={`/plots/${r.id}`}
+                            className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
                             Hujjat ({r.docCount})
                           </Link>
                         ) : null}
-                        <button
-                          onClick={() => deleteRow(r.id)}
-                          className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                        >
+                        <button onClick={() => deleteRow(r.id)}
+                          className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">
                           ✕
                         </button>
                       </div>
@@ -752,42 +632,20 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
           {rows.length > 0 ? (
             <tfoot>
               <tr className="bg-slate-100 font-semibold text-slate-800">
-                <td className={`${td} px-2 text-center`} colSpan={6}>
-                  JAMI
-                </td>
-                <td className={`${td} px-2 text-right`}>
-                  {num(totals.areaDecree)}
-                </td>
-                <td className={`${td} bg-slate-200 px-2 text-right`}>
-                  {num(totals.total)}
-                </td>
+                <td className={`${td} px-2 text-center`} colSpan={6}>JAMI</td>
+                <td className={`${td} px-2 text-right`}>{num(totals.areaDecree)}</td>
+                <td className={`${td} bg-slate-200 px-2 text-right`}>{num(totals.total)}</td>
                 <td className={`${td} px-2 text-right`}>{num(totals.areaEkin)}</td>
-                <td className={`${td} px-2 text-right`}>
-                  {num(totals.areaDaraxtzor)}
-                </td>
-                <td className={`${td} px-2 text-right`}>
-                  {num(totals.areaYaylov)}
-                </td>
-                <td className={`${td} px-2 text-right`}>
-                  {num(totals.areaBoshqa)}
-                </td>
-                <td className={`${td} bg-amber-100 px-2 text-right text-amber-800`}>
-                  {num(farqTotal)}
-                </td>
-                <td className={td} colSpan={7}></td>
-                <td className={`${td} bg-purple-50 px-2 text-right`}>
-                  {num(totals.ccEkin)}
-                </td>
-                <td className={`${td} bg-purple-50 px-2 text-right`}>
-                  {num(totals.ccDaraxtzor)}
-                </td>
-                <td className={`${td} bg-purple-50 px-2 text-right`}>
-                  {num(totals.ccYaylov)}
-                </td>
-                <td className={`${td} bg-purple-50 px-2 text-right`}>
-                  {num(totals.ccBoshqa)}
-                </td>
-                <td className={td} colSpan={3}></td>
+                <td className={`${td} px-2 text-right`}>{num(totals.areaDaraxtzor)}</td>
+                <td className={`${td} px-2 text-right`}>{num(totals.areaYaylov)}</td>
+                <td className={`${td} px-2 text-right`}>{num(totals.areaBoshqa)}</td>
+                <td className={`${td} bg-amber-100 px-2 text-right text-amber-800`}>{num(farqTotal)}</td>
+                <td className={td} colSpan={6}></td>
+                <td className={`${td} bg-purple-50 px-2 text-right`}>{num(totals.ccEkin)}</td>
+                <td className={`${td} bg-purple-50 px-2 text-right`}>{num(totals.ccDaraxtzor)}</td>
+                <td className={`${td} bg-purple-50 px-2 text-right`}>{num(totals.ccYaylov)}</td>
+                <td className={`${td} bg-purple-50 px-2 text-right`}>{num(totals.ccBoshqa)}</td>
+                <td className={td} colSpan={5}></td>
               </tr>
             </tfoot>
           ) : null}
@@ -795,19 +653,9 @@ export function PlotsGrid({ initialRows }: { initialRows: GridRow[] }) {
       </div>
 
       <div className="space-y-1 text-xs text-slate-500">
-        <p>
-          💡 Katakni bosib to'g'ridan-to'g'ri yozing. "Amaldagi jami" yer
-          turlaridan avtomatik jamlanadi. O'zgargan qatorlar sariq bo'ladi —
-          "Saqlash" bilan saqlang.
-        </p>
-        <p>
-          🟢 <span className="text-green-700">Yashil</span> kataklar — bosqich
-          bajarilgan (masalan zaxira qaror chiqqan) va tahrirlash yopilgan.
-        </p>
-        <p>
-          🟣 <span className="text-purple-700">Binafsha</span> "toifa
-          o'zgartirish" ustunlari faqat talab tanlangach faollashadi.
-        </p>
+        <p>💡 "Amaldagi jami" yer turlaridan avtomatik jamlanadi. Qarorlarni oldin "Qarorlar" bo'limida kiriting, keyin bu yerda tanlang.</p>
+        <p>🟢 <span className="text-green-700">Yashil</span> — bosqich bajarilgan (masalan qaror chiqqan) va tahrirlash yopilgan.</p>
+        <p>🟣 <span className="text-purple-700">Binafsha</span> yer turlari faqat "Toifa o'zgartirish talabi" tanlangach faollashadi.</p>
       </div>
     </div>
   );

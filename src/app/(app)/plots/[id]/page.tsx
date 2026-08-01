@@ -19,6 +19,46 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
+type DecisionLite = {
+  id: number;
+  number: string | null;
+  date: Date | null;
+  fileName: string | null;
+  mimeType: string | null;
+} | null;
+
+function DecisionCell({ decision }: { decision: DecisionLite }) {
+  if (!decision) return <span className="text-slate-400">— tanlanmagan —</span>;
+  const label = `${decision.number || "№ ko'rsatilmagan"}${
+    decision.date ? `, ${formatDate(decision.date)}` : ""
+  }`;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span>{label}</span>
+      {decision.fileName ? (
+        <>
+          {decision.mimeType === "application/pdf" ? (
+            <a
+              href={`/api/decisions/${decision.id}/file?view=1`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-medium text-brand-700 hover:underline"
+            >
+              Ko'rish
+            </a>
+          ) : null}
+          <a
+            href={`/api/decisions/${decision.id}/file`}
+            className="text-xs font-medium text-slate-600 hover:underline"
+          >
+            Yuklab olish
+          </a>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
 export default async function PlotDetailPage({
   params,
 }: {
@@ -34,7 +74,13 @@ export default async function PlotDetailPage({
 
   const plot = await prisma.landPlot.findUnique({
     where: { id: plotId },
-    include: { documents: { orderBy: { createdAt: "desc" } } },
+    include: {
+      documents: { orderBy: { createdAt: "desc" } },
+      reserveDecision: true,
+      allocationDecision: true,
+      categoryChangeDecision: true,
+      alloc543Decision: true,
+    },
   });
   if (!plot) notFound();
 
@@ -69,34 +115,24 @@ export default async function PlotDetailPage({
 
       {/* Asosiy ma'lumotlar */}
       <Card>
-        <CardHeader
-          title="Asosiy ma'lumotlar"
-          actions={<Badge color="blue">{plot.stage}</Badge>}
-        />
+        <CardHeader title="Asosiy ma'lumotlar" />
         <dl className="divide-y divide-slate-100">
           <Row label="Viloyat" value={plot.region || "—"} />
           <Row label="Tuman" value={plot.district || "—"} />
-          <Row label="Hudud va loyiha (obyekt) nomi" value={plot.projectName} />
+          <Row label="Obyekt (loyiha) nomi" value={plot.projectName} />
           <Row label="Yerdan foydalanuvchi" value={plot.landUser} />
           <Row label="Yer fondi toifasi" value={plot.landCategory || "—"} />
-          <Row label="Qarordagi yer maydoni" value={formatArea(plot.areaDecree)} />
           <Row label="Dastlabki holat" value={plot.initialLocation || "—"} />
-          <Row
-            label="Jarayon bosqichi"
-            value={<Badge color="amber">{plot.stage}</Badge>}
-          />
         </dl>
       </Card>
 
-      {/* Yer turlari */}
+      {/* Maydonlar */}
       <Card>
-        <CardHeader title="Yer turlari (amaldagi maydon)" />
+        <CardHeader title="Yer maydoni" />
         <dl className="divide-y divide-slate-100">
+          <Row label="Qarordagi yer maydoni" value={formatArea(plot.areaDecree)} />
           <Row label="Ekin yeri" value={formatArea(plot.areaEkin)} />
-          <Row
-            label="Ko'p yillik daraxtzorlar"
-            value={formatArea(plot.areaDaraxtzor)}
-          />
+          <Row label="Ko'p yillik daraxtzorlar" value={formatArea(plot.areaDaraxtzor)} />
           <Row label="Yaylov" value={formatArea(plot.areaYaylov)} />
           <Row label="Boshqa yerlar" value={formatArea(plot.areaBoshqa)} />
           <div className="grid grid-cols-1 gap-1 bg-slate-50 px-4 py-3 sm:grid-cols-3">
@@ -114,60 +150,47 @@ export default async function PlotDetailPage({
         </dl>
       </Card>
 
-      {/* Qarorlar va toifa o'zgartirish */}
+      {/* Jarayonlar */}
       <Card>
-        <CardHeader title="Qarorlar va toifa o'zgartirish" />
+        <CardHeader title="Jarayonlar va qarorlar" />
         <dl className="divide-y divide-slate-100">
           <Row
-            label="Zaxira qarori"
-            value={
-              plot.reserveDecisionNumber || plot.reserveDecisionDate
-                ? `${plot.reserveDecisionNumber || "—"}${
-                    plot.reserveDecisionDate
-                      ? `, ${formatDate(plot.reserveDecisionDate)}`
-                      : ""
-                  }`
-                : "—"
-            }
+            label="Zaxira jarayoni"
+            value={<Badge color="blue">{plot.reserveStatus}</Badge>}
           />
+          <Row label="Zaxira qarori" value={<DecisionCell decision={plot.reserveDecision} />} />
           <Row
-            label="Yer ajratish qarori"
-            value={
-              plot.allocationDecisionNumber || plot.allocationDecisionDate
-                ? `${plot.allocationDecisionNumber || "—"}${
-                    plot.allocationDecisionDate
-                      ? `, ${formatDate(plot.allocationDecisionDate)}`
-                      : ""
-                  }`
-                : "—"
-            }
+            label="Yer ajratish jarayoni"
+            value={<Badge color="blue">{plot.allocationStatus}</Badge>}
           />
+          <Row label="Yer ajratish qarori" value={<DecisionCell decision={plot.allocationDecision} />} />
           <Row
-            label="543-qaror bo'yicha ajratilishi"
-            value={plot.alloc543Status || "—"}
-          />
-          <Row
-            label="Toifa o'zgartirish holati"
+            label="Toifa o'zgartirish"
             value={plot.categoryChangeStatus || "—"}
           />
-          {plot.categoryChangeNote ? (
-            <Row
-              label="Toifa o'zgartirish izohi"
-              value={plot.categoryChangeNote}
-            />
-          ) : null}
           {isCategoryChangeActive(plot.categoryChangeStatus) ? (
-            <Row
-              label="Toifa o'zgartirish yer turlari"
-              value={
-                <span className="space-x-3">
-                  <span>Ekin: {formatArea(plot.ccEkin)}</span>
-                  <span>Daraxtzor: {formatArea(plot.ccDaraxtzor)}</span>
-                  <span>Yaylov: {formatArea(plot.ccYaylov)}</span>
-                  <span>Boshqa: {formatArea(plot.ccBoshqa)}</span>
-                </span>
-              }
-            />
+            <>
+              <Row
+                label="Toifa o'zgartirish yer turlari"
+                value={
+                  <span className="space-x-3">
+                    <span>Ekin: {formatArea(plot.ccEkin)}</span>
+                    <span>Daraxtzor: {formatArea(plot.ccDaraxtzor)}</span>
+                    <span>Yaylov: {formatArea(plot.ccYaylov)}</span>
+                    <span>Boshqa: {formatArea(plot.ccBoshqa)}</span>
+                  </span>
+                }
+              />
+              <Row
+                label="Toifa o'zgartirish qarori"
+                value={<DecisionCell decision={plot.categoryChangeDecision} />}
+              />
+            </>
+          ) : null}
+          <Row label="543-son qaror bo'yicha" value={plot.alloc543Status || "—"} />
+          <Row label="543 qarori" value={<DecisionCell decision={plot.alloc543Decision} />} />
+          {plot.categoryChangeNote ? (
+            <Row label="Toifa o'zgartirish izohi" value={plot.categoryChangeNote} />
           ) : null}
           {plot.note ? <Row label="Qo'shimcha izoh" value={plot.note} /> : null}
           <Row label="Qo'shilgan sana" value={formatDate(plot.createdAt)} />

@@ -182,6 +182,16 @@ export function DocumentsSection({
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                {d.mimeType === "application/pdf" ? (
+                  <a
+                    href={`/api/documents/${d.id}?view=1`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-md border border-brand-200 bg-white px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50"
+                  >
+                    Ko'rish
+                  </a>
+                ) : null}
                 <a
                   href={`/api/documents/${d.id}`}
                   className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"

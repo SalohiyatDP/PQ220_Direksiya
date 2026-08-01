@@ -23,6 +23,34 @@ model User {
   updatedAt    DateTime @updatedAt
 }
 
+// Qaror (bitta qaror bir nechta uchastkaga tegishli bo'lishi mumkin)
+model Decision {
+  id Int @id @default(autoincrement())
+
+  // Qaror turi: RESERVE | ALLOCATION | CATEGORY_CHANGE | ALLOC543
+  type   String
+  number String? // qaror raqami
+  date   DateTime? // qaror sanasi
+  note   String? // izoh/tavsif
+
+  // Biriktirilgan fayl (ixtiyoriy, data_base/uploads ichida)
+  fileName     String?
+  originalName String?
+  mimeType     String?
+  size         Int?
+
+  // Bog'liq uchastkalar (har bir jarayon uchun alohida nomli relation)
+  reservePlots        LandPlot[] @relation("ReserveDecision")
+  allocationPlots     LandPlot[] @relation("AllocationDecision")
+  categoryChangePlots LandPlot[] @relation("CategoryChangeDecision")
+  alloc543Plots       LandPlot[] @relation("Alloc543Decision")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type])
+}
+
 // Yer uchastkasi (hisob birligi)
 model LandPlot {
   id Int @id @default(autoincrement())
@@ -52,29 +80,31 @@ model LandPlot {
   // Yerning dastlabki holati: Foydalanuvchida | Zaxirada
   initialLocation String?
 
-  // Jarayon bosqichi (joriy holat)
-  stage String @default("Zaxira qarorga kiritish lozim")
+  // --- Zaxira jarayoni ---
+  reserveStatus     String    @default("Zaxira qarorga kiritish lozim")
+  reserveDecision   Decision? @relation("ReserveDecision", fields: [reserveDecisionId], references: [id], onDelete: SetNull)
+  reserveDecisionId Int?
 
-  // Zaxira qarori
-  reserveDecisionNumber String?
-  reserveDecisionDate   DateTime?
+  // --- Yer ajratish jarayoni ---
+  allocationStatus     String    @default("Yer ajratish qaroriga kiritish lozim")
+  allocationDecision   Decision? @relation("AllocationDecision", fields: [allocationDecisionId], references: [id], onDelete: SetNull)
+  allocationDecisionId Int?
 
-  // Yer ajratish qarori
-  allocationDecisionNumber String?
-  allocationDecisionDate   DateTime?
-
-  // Toifa o'zgartirish holati (talab etiladimi / taklif kiritilganmi)
-  categoryChangeStatus String?
-  categoryChangeNote   String?
-
+  // --- Toifa o'zgartirish jarayoni ---
+  categoryChangeStatus     String?
+  categoryChangeNote       String?
+  categoryChangeDecision   Decision? @relation("CategoryChangeDecision", fields: [categoryChangeDecisionId], references: [id], onDelete: SetNull)
+  categoryChangeDecisionId Int?
   // Toifa o'zgartirish talab qilingan yer turlari (gektar)
-  ccEkin      Float? // Ekin yeri (toifa o'zgartirish)
-  ccDaraxtzor Float? // Ko'p yillik daraxtzorlar (toifa o'zgartirish)
-  ccYaylov    Float? // Yaylov (toifa o'zgartirish)
-  ccBoshqa    Float? // Boshqa yerlar (toifa o'zgartirish)
+  ccEkin      Float?
+  ccDaraxtzor Float?
+  ccYaylov    Float?
+  ccBoshqa    Float?
 
-  // 543-son qaror bo'yicha ajratilishi (Ha / Yo'q / Jarayonda)
-  alloc543Status String?
+  // --- 543-son qaror bo'yicha yer ajratish jarayoni ---
+  alloc543Status     String?
+  alloc543Decision   Decision? @relation("Alloc543Decision", fields: [alloc543DecisionId], references: [id], onDelete: SetNull)
+  alloc543DecisionId Int?
 
   // Qo'shimcha izoh
   note String?
@@ -83,6 +113,11 @@ model LandPlot {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([reserveDecisionId])
+  @@index([allocationDecisionId])
+  @@index([categoryChangeDecisionId])
+  @@index([alloc543DecisionId])
 }
 
 // Yer uchastkasiga biriktirilgan hujjatlar (PDF / Excel / Word) + raqami + sanasi
