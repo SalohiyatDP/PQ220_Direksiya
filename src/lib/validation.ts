@@ -82,6 +82,7 @@ export const plotSchema = z.object({
   categoryChangeStatus: strOrNull,
   categoryChangeNote: strOrNull,
   categoryChangeDecisionId: intOrNull,
+  ccArea: numOrNull,
   ccEkin: numOrNull,
   ccDaraxtzor: numOrNull,
   ccYaylov: numOrNull,

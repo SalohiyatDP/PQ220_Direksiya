@@ -187,7 +187,7 @@ export default async function PlotDetailPage({
           <Row label={t("plots.g.category")} value={tv(plot.categoryChangeStatus) || "—"} />
           {isCategoryChangeActive(plot.categoryChangeStatus) ? (
             <>
-              <Row label={`${t("plots.g.category")} · ${t("plots.g.landTypes")}`} value={<Break e={plot.ccEkin} d={plot.ccDaraxtzor} y={plot.ccYaylov} b={plot.ccBoshqa} />} />
+              <Row label={t("col.area")} value={formatArea(plot.ccArea)} />
               <Row label={t("col.decision")} value={<DecisionCell decision={plot.categoryChangeDecision} />} />
             </>
           ) : null}

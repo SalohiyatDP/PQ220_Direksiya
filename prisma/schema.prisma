@@ -108,7 +108,9 @@ model LandPlot {
   categoryChangeNote       String?
   categoryChangeDecision   Decision? @relation("CategoryChangeDecision", fields: [categoryChangeDecisionId], references: [id], onDelete: SetNull)
   categoryChangeDecisionId Int?
-  // Toifa o'zgartirish talab qilingan yer turlari (gektar)
+  // Toifa o'zgartirish uchun yer maydoni (gektar)
+  ccArea Float?
+  // (eski) toifa o'zgartirish yer turlari - endi ishlatilmaydi
   ccEkin      Float?
   ccDaraxtzor Float?
   ccYaylov    Float?

@@ -93,11 +93,16 @@ function ProcessDonut({
   const { tv } = useLang();
   const [hovered, setHovered] = useState<number | null>(null);
 
-  const total = rows.reduce((s, r) => s + r.count, 0);
-  const doneCount = rows
+  // Foiz va segmentlar gektar (maydon) bo'yicha hisoblanadi.
+  // Agar umumiy maydon 0 bo'lsa, obyektlar soniga qaytamiz.
+  const areaTotal = rows.reduce((s, r) => s + r.area, 0);
+  const byArea = areaTotal > 0;
+  const total = byArea ? areaTotal : rows.reduce((s, r) => s + r.count, 0);
+  const doneVal = rows
     .filter((r) => r.kind === "done")
-    .reduce((s, r) => s + r.count, 0);
-  const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+    .reduce((s, r) => s + (byArea ? r.area : r.count), 0);
+  const pct = total > 0 ? Math.round((doneVal / total) * 100) : 0;
+  const segValue = (r: StatRow) => (byArea ? r.area : r.count);
 
   const size = 132;
   const stroke = 16;
@@ -126,7 +131,7 @@ function ProcessDonut({
           />
           {total > 0 &&
             segs.map((seg, i) => {
-              const len = (seg.count / total) * C;
+              const len = (segValue(seg) / total) * C;
               const el = (
                 <circle
                   key={i}
@@ -152,7 +157,9 @@ function ProcessDonut({
           <span className="text-2xl font-bold text-slate-800 dark:text-white">
             {pct}%
           </span>
-          <span className="text-[10px] text-slate-400">{total}</span>
+          <span className="text-[10px] text-slate-400">
+            {byArea ? formatArea(areaTotal) : total}
+          </span>
         </div>
       </div>
 
