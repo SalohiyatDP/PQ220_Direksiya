@@ -134,14 +134,13 @@ export function BasisManager({ initialRows }: { initialRows: BasisRow[] }) {
               <tr>
                 <th className={`${th} min-w-[240px]`}>{t("basis.name")}</th>
                 <th className={`${th} min-w-[300px]`}>{t("dec.note")}</th>
-                <th className={th}>{t("dec.attached")}</th>
                 <th className={`${th} min-w-[150px]`}>{t("col.actions")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={3} className="px-4 py-8 text-center text-slate-400">
                     {t("common.noData")}
                   </td>
                 </tr>
@@ -155,9 +154,6 @@ export function BasisManager({ initialRows }: { initialRows: BasisRow[] }) {
                     <td className={td}>
                       <input className={cellInput} value={r.note}
                         onChange={(e) => update(r.id, { note: e.target.value })} />
-                    </td>
-                    <td className={`${td} px-2 text-center text-slate-600 dark:text-slate-300`}>
-                      {r.usage} {t("common.pieces")}
                     </td>
                     <td className={`${td} px-2`}>
                       <div className="flex items-center gap-1.5">

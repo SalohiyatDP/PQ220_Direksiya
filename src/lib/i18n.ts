@@ -158,7 +158,7 @@ const uz: Dict = {
   "detail.editInGrid": "Jadvalda tahrirlash",
   "detail.documents": "Hujjatlar",
 
-  "nav.land": "Yer",
+  "nav.land": "Yer bo'limi",
   "land.decisions": "Qarorlar",
   "land.bases": "Asoslar",
   "basis.title": "Asoslar",
@@ -314,7 +314,7 @@ const cyr: Dict = {
   "detail.editInGrid": "Жадвалда таҳрирлаш",
   "detail.documents": "Ҳужжатлар",
 
-  "nav.land": "Ер",
+  "nav.land": "Ер бўлими",
   "land.decisions": "Қарорлар",
   "land.bases": "Асослар",
   "basis.title": "Асослар",
@@ -470,7 +470,7 @@ const ru: Dict = {
   "detail.editInGrid": "Изменить в таблице",
   "detail.documents": "Документы",
 
-  "nav.land": "Земля",
+  "nav.land": "Земельный раздел",
   "land.decisions": "Решения",
   "land.bases": "Основания",
   "basis.title": "Основания",
@@ -626,7 +626,7 @@ const en: Dict = {
   "detail.editInGrid": "Edit in table",
   "detail.documents": "Documents",
 
-  "nav.land": "Land",
+  "nav.land": "Land section",
   "land.decisions": "Decisions",
   "land.bases": "Bases",
   "basis.title": "Bases",

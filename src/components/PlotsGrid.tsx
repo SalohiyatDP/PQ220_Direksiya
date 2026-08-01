@@ -124,28 +124,57 @@ function hasData(...vals: (number | null)[]): boolean {
 }
 
 // Amaldagi yer turlari jarayon ketma-ketligidan olinadi.
-// Toifa o'zgartirilgan bo'lsa - o'zgartirilgan maydon "Boshqa yerlar" ga o'tadi.
+// Toifa o'zgartirilgan bo'lsa - faqat ccArea qism boshqa turlardan "Boshqa yerlar" ga
+// o'tadi, umumiy maydon O'ZGARMAYDI (jami saqlanadi).
 function actualTypes(r: GridRow): {
   e: number | null;
   d: number | null;
   y: number | null;
   b: number | null;
 } {
-  if (isCategoryChangeDone(r.categoryChangeStatus)) {
-    return { e: null, d: null, y: null, b: r.ccArea };
-  }
-  if (hasData(r.allocEkin, r.allocDaraxtzor, r.allocYaylov, r.allocBoshqa)) {
-    return { e: r.allocEkin, d: r.allocDaraxtzor, y: r.allocYaylov, b: r.allocBoshqa };
-  }
-  if (hasData(r.reserveEkin, r.reserveDaraxtzor, r.reserveYaylov, r.reserveBoshqa)) {
-    return {
-      e: r.reserveEkin,
-      d: r.reserveDaraxtzor,
-      y: r.reserveYaylov,
-      b: r.reserveBoshqa,
-    };
-  }
-  return { e: null, d: null, y: null, b: null };
+  const base = hasData(
+    r.allocEkin,
+    r.allocDaraxtzor,
+    r.allocYaylov,
+    r.allocBoshqa
+  )
+    ? { e: r.allocEkin, d: r.allocDaraxtzor, y: r.allocYaylov, b: r.allocBoshqa }
+    : hasData(
+        r.reserveEkin,
+        r.reserveDaraxtzor,
+        r.reserveYaylov,
+        r.reserveBoshqa
+      )
+    ? {
+        e: r.reserveEkin,
+        d: r.reserveDaraxtzor,
+        y: r.reserveYaylov,
+        b: r.reserveBoshqa,
+      }
+    : { e: null, d: null, y: null, b: null };
+
+  if (!isCategoryChangeDone(r.categoryChangeStatus)) return base;
+
+  // Toifa o'zgartirilgan: ccArea miqdorini boshqa turlardan (ekin->daraxtzor->yaylov)
+  // olib "Boshqa yerlar" ga qo'shamiz. Jami maydon o'zgarmaydi.
+  let e = base.e ?? 0;
+  let d = base.d ?? 0;
+  let y = base.y ?? 0;
+  let b = base.b ?? 0;
+  let rem = r.ccArea ?? 0;
+  let take = Math.min(e, rem);
+  e -= take;
+  b += take;
+  rem -= take;
+  take = Math.min(d, rem);
+  d -= take;
+  b += take;
+  rem -= take;
+  take = Math.min(y, rem);
+  y -= take;
+  b += take;
+  rem -= take;
+  return { e: e || null, d: d || null, y: y || null, b: b || null };
 }
 
 function num(v: number): string {
@@ -559,7 +588,7 @@ export function PlotsGrid({
         ))}
       </datalist>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900">
+      <div className="max-h-[76vh] overflow-auto rounded-lg border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900">
         <table className="border-collapse text-sm">
           <thead className="sticky top-0 z-10">
             <tr>
@@ -635,20 +664,28 @@ export function PlotsGrid({
                 const resOff = r.reserveStatus === NOT_REQUIRED;
                 const allocOff = r.allocationStatus === NOT_REQUIRED;
 
-                const areaCell = (field: keyof GridRow, done = false, off = false) => (
-                  <td className={`${td}${done ? doneCls : off ? offCls : ""}`}>
-                    <input
-                      type="number"
-                      step="0.0001"
-                      className={`${cellInput} text-right${done ? doneCls : off ? offCls : ""}`}
-                      value={off ? "" : (r[field] as number | null) ?? ""}
-                      disabled={done || off}
-                      onChange={(e) => setNum(r.id, field, e.target.value)}
-                    />
-                  </td>
-                );
+                const areaCell = (
+                  field: keyof GridRow,
+                  done = false,
+                  off = false,
+                  tint = ""
+                ) => {
+                  const cls = done ? doneCls : off ? offCls : tint;
+                  return (
+                    <td className={`${td} min-w-[84px]${cls}`}>
+                      <input
+                        type="number"
+                        step="0.0001"
+                        className={`${cellInput} text-right${cls}`}
+                        value={off ? "" : (r[field] as number | null) ?? ""}
+                        disabled={done || off}
+                        onChange={(e) => setNum(r.id, field, e.target.value)}
+                      />
+                    </td>
+                  );
+                };
                 const roCell = (v: number | null) => (
-                  <td className={`${td} bg-slate-50 px-2 text-right text-slate-600 dark:bg-slate-800/60 dark:text-slate-300`}>
+                  <td className={`${td} min-w-[84px] bg-slate-100 px-2 text-right text-slate-600 dark:bg-slate-800 dark:text-slate-300`}>
                     {v == null ? "" : num(v)}
                   </td>
                 );
@@ -696,24 +733,24 @@ export function PlotsGrid({
                         {LAND_CATEGORIES.map((c) => (<option key={c} value={c}>{tv(c)}</option>))}
                       </select>
                     </td>
-                    <td className={td}>
+                    <td className={`${td} min-w-[92px]`}>
                       <input type="number" step="0.0001" className={`${cellInput} text-right`}
                         value={r.areaDecree ?? ""} onChange={(e) => setNum(r.id, "areaDecree", e.target.value)} />
                     </td>
-                    <td className={`${td} bg-slate-50 px-2 text-right font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-100`}>{num(total)}</td>
+                    <td className={`${td} min-w-[100px] bg-slate-100 px-2 text-right font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-100`}>{num(total)}</td>
                     {roCell(a.e)}
                     {roCell(a.d)}
                     {roCell(a.y)}
                     {roCell(a.b)}
-                    <td className={`${td} px-2 text-right font-medium ${farq !== 0 ? "bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300" : "text-slate-500 dark:text-slate-400"}`}>{num(farq)}</td>
-                    {areaCell("preEkin")}
-                    {areaCell("preDaraxtzor")}
-                    {areaCell("preYaylov")}
-                    {areaCell("preBoshqa")}
-                    {areaCell("reserveEkin", resDone, resOff)}
-                    {areaCell("reserveDaraxtzor", resDone, resOff)}
-                    {areaCell("reserveYaylov", resDone, resOff)}
-                    {areaCell("reserveBoshqa", resDone, resOff)}
+                    <td className={`${td} min-w-[90px] px-2 text-right font-medium ${farq !== 0 ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300" : "text-slate-500 dark:text-slate-400"}`}>{num(farq)}</td>
+                    {areaCell("preEkin", false, false, " bg-indigo-50 dark:bg-indigo-950/30")}
+                    {areaCell("preDaraxtzor", false, false, " bg-indigo-50 dark:bg-indigo-950/30")}
+                    {areaCell("preYaylov", false, false, " bg-indigo-50 dark:bg-indigo-950/30")}
+                    {areaCell("preBoshqa", false, false, " bg-indigo-50 dark:bg-indigo-950/30")}
+                    {areaCell("reserveEkin", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30")}
+                    {areaCell("reserveDaraxtzor", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30")}
+                    {areaCell("reserveYaylov", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30")}
+                    {areaCell("reserveBoshqa", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30")}
                     <td className={`${td}${resDone ? doneCls : ""}`}>
                       <DecisionSelect value={r.reserveDecisionId} options={decByType.RESERVE} done={resDone} placeholder={decPh}
                         onChange={(v) => setId(r.id, "reserveDecisionId", v)} />
@@ -724,10 +761,10 @@ export function PlotsGrid({
                         {RESERVE_STATUSES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
                       </select>
                     </td>
-                    {areaCell("allocEkin", allocDone, allocOff)}
-                    {areaCell("allocDaraxtzor", allocDone, allocOff)}
-                    {areaCell("allocYaylov", allocDone, allocOff)}
-                    {areaCell("allocBoshqa", allocDone, allocOff)}
+                    {areaCell("allocEkin", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30")}
+                    {areaCell("allocDaraxtzor", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30")}
+                    {areaCell("allocYaylov", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30")}
+                    {areaCell("allocBoshqa", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30")}
                     <td className={`${td}${allocDone ? doneCls : ""}`}>
                       <DecisionSelect value={r.allocationDecisionId} options={decByType.ALLOCATION} done={allocDone} placeholder={decPh}
                         onChange={(v) => setId(r.id, "allocationDecisionId", v)} />
@@ -746,7 +783,7 @@ export function PlotsGrid({
                         {CATEGORY_CHANGE_STATUSES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
                       </select>
                     </td>
-                    <td className={td}>
+                    <td className={`${td} min-w-[92px]${!ccActive ? offCls : ccDone ? doneCls : " bg-purple-50 dark:bg-purple-950/30"}`}>
                       <input
                         type="number"
                         step="0.0001"
