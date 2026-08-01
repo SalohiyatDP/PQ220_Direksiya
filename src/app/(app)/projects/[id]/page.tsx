@@ -3,21 +3,11 @@ import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
 import { getT } from "@/lib/server-i18n";
-import { Card, CardHeader, Badge } from "@/components/ui";
-import { formatArea, plotTotalArea } from "@/lib/utils";
+import { ProjectDetail, type ProjectDetailData } from "@/components/ProjectDetail";
+import { plotTotalArea } from "@/lib/utils";
+import { DEFAULT_MASTER_PLAN } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
-
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-3">
-      <dt className="text-sm text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="text-sm text-slate-800 dark:text-slate-100 sm:col-span-2">
-        {value}
-      </dd>
-    </div>
-  );
-}
 
 export default async function ProjectDetailPage({
   params,
@@ -28,7 +18,7 @@ export default async function ProjectDetailPage({
   if (!user) redirect("/login");
   if (user.role !== "ADMIN") redirect("/");
 
-  const { t, tv } = await getT();
+  const { t } = await getT();
   const { id } = await params;
   const pid = Number(id);
   if (!Number.isInteger(pid)) notFound();
@@ -38,6 +28,21 @@ export default async function ProjectDetailPage({
     include: { lots: { orderBy: { createdAt: "asc" } } },
   });
   if (!plot) notFound();
+
+  const data: ProjectDetailData = {
+    id: plot.id,
+    region: plot.region ?? "",
+    district: plot.district ?? "",
+    name: plot.projectName,
+    area: plotTotalArea(plot),
+    masterPlan: plot.masterPlan ?? DEFAULT_MASTER_PLAN,
+    lots: {
+      count: plot.lots.length,
+      notPlaced: plot.lots.filter((l) => l.auctionStatus === "Qo'yilmagan").length,
+      inAuction: plot.lots.filter((l) => l.auctionStatus === "Auksionda").length,
+      winner: plot.lots.filter((l) => l.auctionStatus === "G'olib aniqlangan").length,
+    },
+  };
 
   return (
     <div className="space-y-5">
@@ -49,7 +54,6 @@ export default async function ProjectDetailPage({
           <h1 className="mt-1 text-xl font-semibold text-slate-800 dark:text-white">
             {plot.projectName}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{plot.landUser}</p>
         </div>
         <Link
           href={`/plots/${plot.id}`}
@@ -59,24 +63,7 @@ export default async function ProjectDetailPage({
         </Link>
       </div>
 
-      <Card>
-        <CardHeader title={t("detail.basic")} />
-        <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-          <Row label={t("col.region")} value={tv(plot.region) || "—"} />
-          <Row label={t("col.district")} value={tv(plot.district) || "—"} />
-          <Row label={t("proj.name")} value={plot.projectName} />
-          <Row label={t("col.user")} value={plot.landUser} />
-          <Row label={t("proj.area")} value={formatArea(plotTotalArea(plot), t("unit.ha"))} />
-          <Row label={t("proj.masterPlan")} value={<Badge color="blue">{tv(plot.masterPlan)}</Badge>} />
-          <Row label={t("proj.lots")} value={plot.lots.length} />
-        </dl>
-      </Card>
-
-      <Card className="p-6">
-        <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400">
-          🛠 {t("proj.detailSoon")}
-        </div>
-      </Card>
+      <ProjectDetail data={data} />
     </div>
   );
 }
