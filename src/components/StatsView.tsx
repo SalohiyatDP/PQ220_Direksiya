@@ -260,7 +260,7 @@ export function StatsView({ data }: { data: StatsData }) {
     )}</th><th class="r">${esc(t("common.pieces"))}</th><th class="r">${esc(t("unit.ha"))}</th></tr>${data.districts
       .map(
         (d) =>
-          `<tr><td>${esc(`${d.region ? d.region + " " : ""}${d.district}`)}</td><td class="r">${d.count}</td><td class="r">${esc(
+          `<tr><td>${esc(`${d.region ? tv(d.region) + " " : ""}${tv(d.district)}`)}</td><td class="r">${d.count}</td><td class="r">${esc(
             fa(d.area)
           )}</td></tr>`
       )
@@ -365,7 +365,7 @@ export function StatsView({ data }: { data: StatsData }) {
               ) : null}
             </Panel>
             <Panel title={t("stats.byDistrict")}>
-              <HBarList items={data.districts.map((x) => ({ label: `${x.region ? x.region + " " : ""}${x.district}`, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${fa(x.area)}` }))} />
+              <HBarList items={data.districts.map((x) => ({ label: `${x.region ? tv(x.region) + " " : ""}${tv(x.district)}`, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${fa(x.area)}` }))} />
             </Panel>
           </div>
 
@@ -390,7 +390,7 @@ export function StatsView({ data }: { data: StatsData }) {
                       <Fragment key={g.district}>
                         <tr className="bg-brand-50 dark:bg-slate-800">
                           <td colSpan={7} className="px-3 py-2 text-sm font-semibold text-brand-800 dark:text-brand-300">
-                            {g.region ? `${g.region} — ` : ""}{g.district} ({g.items.length} {t("common.pieces")})
+                            {g.region ? `${tv(g.region)} — ` : ""}{tv(g.district)} ({g.items.length} {t("common.pieces")})
                           </td>
                         </tr>
                         {g.items.map((it, idx) => (

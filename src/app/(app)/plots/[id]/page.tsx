@@ -146,8 +146,8 @@ export default async function PlotDetailPage({
         <CardHeader title={t("detail.basic")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
           <Row label={t("col.basis")} value={plot.basis?.name || "—"} />
-          <Row label={t("col.region")} value={plot.region || "—"} />
-          <Row label={t("col.district")} value={plot.district || "—"} />
+          <Row label={t("col.region")} value={tv(plot.region) || "—"} />
+          <Row label={t("col.district")} value={tv(plot.district) || "—"} />
           <Row label={t("col.object")} value={plot.projectName} />
           <Row label={t("col.user")} value={plot.landUser} />
           <Row label={t("col.category")} value={tv(plot.landCategory) || "—"} />

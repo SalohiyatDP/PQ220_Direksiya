@@ -481,8 +481,8 @@ export function PlotsGrid({
       return [
         i + 1,
         basisName(r.basisId),
-        r.region,
-        r.district,
+        tv(r.region),
+        tv(r.district),
         r.projectName,
         r.landUser,
         tv(r.landCategory),
@@ -712,7 +712,7 @@ export function PlotsGrid({
                       <select className={cellSelect} value={r.region}
                         onChange={(e) => setField(r.id, "region", e.target.value)}>
                         <option value="">—</option>
-                        {REGIONS.map((rg) => (<option key={rg} value={rg}>{rg}</option>))}
+                        {REGIONS.map((rg) => (<option key={rg} value={rg}>{tv(rg)}</option>))}
                       </select>
                     </td>
                     <td className={td}>
