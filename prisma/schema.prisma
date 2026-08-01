@@ -77,18 +77,31 @@ model LandPlot {
   areaYaylov    Float? // Yaylov
   areaBoshqa    Float? // Boshqa yerlar
 
-  // Yerning dastlabki holati: Foydalanuvchida | Zaxirada
-  initialLocation String?
+  // Avvaldan (hokimlik) zaxirasida turgan yer turlari (gektar)
+  preEkin      Float?
+  preDaraxtzor Float?
+  preYaylov    Float?
+  preBoshqa    Float?
 
   // --- Zaxira jarayoni ---
   reserveStatus     String    @default("Zaxira qarorga kiritish lozim")
   reserveDecision   Decision? @relation("ReserveDecision", fields: [reserveDecisionId], references: [id], onDelete: SetNull)
   reserveDecisionId Int?
+  // Zaxira jarayoni yer turlari (gektar)
+  reserveEkin      Float?
+  reserveDaraxtzor Float?
+  reserveYaylov    Float?
+  reserveBoshqa    Float?
 
   // --- Yer ajratish jarayoni ---
   allocationStatus     String    @default("Yer ajratish qaroriga kiritish lozim")
   allocationDecision   Decision? @relation("AllocationDecision", fields: [allocationDecisionId], references: [id], onDelete: SetNull)
   allocationDecisionId Int?
+  // Yer ajratish jarayoni yer turlari (gektar)
+  allocEkin      Float?
+  allocDaraxtzor Float?
+  allocYaylov    Float?
+  allocBoshqa    Float?
 
   // --- Toifa o'zgartirish jarayoni ---
   categoryChangeStatus     String?

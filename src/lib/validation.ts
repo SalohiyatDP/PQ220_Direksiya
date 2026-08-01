@@ -59,14 +59,25 @@ export const plotSchema = z.object({
   areaDaraxtzor: numOrNull,
   areaYaylov: numOrNull,
   areaBoshqa: numOrNull,
-  // Dastlabki holat
-  initialLocation: strOrNull,
+  // Avvaldan zaxirada (yer turlari, ga)
+  preEkin: numOrNull,
+  preDaraxtzor: numOrNull,
+  preYaylov: numOrNull,
+  preBoshqa: numOrNull,
   // Zaxira jarayoni
   reserveStatus: statusWithDefault("Zaxira qarorga kiritish lozim"),
   reserveDecisionId: intOrNull,
+  reserveEkin: numOrNull,
+  reserveDaraxtzor: numOrNull,
+  reserveYaylov: numOrNull,
+  reserveBoshqa: numOrNull,
   // Yer ajratish jarayoni
   allocationStatus: statusWithDefault("Yer ajratish qaroriga kiritish lozim"),
   allocationDecisionId: intOrNull,
+  allocEkin: numOrNull,
+  allocDaraxtzor: numOrNull,
+  allocYaylov: numOrNull,
+  allocBoshqa: numOrNull,
   // Toifa o'zgartirish jarayoni
   categoryChangeStatus: strOrNull,
   categoryChangeNote: strOrNull,

@@ -19,6 +19,27 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
+function AreaBreak({
+  e,
+  d,
+  y,
+  b,
+}: {
+  e: number | null;
+  d: number | null;
+  y: number | null;
+  b: number | null;
+}) {
+  return (
+    <span className="space-x-3">
+      <span>Ekin: {formatArea(e)}</span>
+      <span>Daraxtzor: {formatArea(d)}</span>
+      <span>Yaylov: {formatArea(y)}</span>
+      <span>Boshqa: {formatArea(b)}</span>
+    </span>
+  );
+}
+
 type DecisionLite = {
   id: number;
   number: string | null;
@@ -122,7 +143,6 @@ export default async function PlotDetailPage({
           <Row label="Obyekt (loyiha) nomi" value={plot.projectName} />
           <Row label="Yerdan foydalanuvchi" value={plot.landUser} />
           <Row label="Yer fondi toifasi" value={plot.landCategory || "—"} />
-          <Row label="Dastlabki holat" value={plot.initialLocation || "—"} />
         </dl>
       </Card>
 
@@ -147,6 +167,17 @@ export default async function PlotDetailPage({
             label="Qarordagi bilan farq"
             value={formatArea((plot.areaDecree ?? 0) - total)}
           />
+          <Row
+            label="Avvaldan zaxirada"
+            value={
+              <AreaBreak
+                e={plot.preEkin}
+                d={plot.preDaraxtzor}
+                y={plot.preYaylov}
+                b={plot.preBoshqa}
+              />
+            }
+          />
         </dl>
       </Card>
 
@@ -160,10 +191,32 @@ export default async function PlotDetailPage({
           />
           <Row label="Zaxira qarori" value={<DecisionCell decision={plot.reserveDecision} />} />
           <Row
+            label="Zaxira yer turlari"
+            value={
+              <AreaBreak
+                e={plot.reserveEkin}
+                d={plot.reserveDaraxtzor}
+                y={plot.reserveYaylov}
+                b={plot.reserveBoshqa}
+              />
+            }
+          />
+          <Row
             label="Yer ajratish jarayoni"
             value={<Badge color="blue">{plot.allocationStatus}</Badge>}
           />
           <Row label="Yer ajratish qarori" value={<DecisionCell decision={plot.allocationDecision} />} />
+          <Row
+            label="Yer ajratish yer turlari"
+            value={
+              <AreaBreak
+                e={plot.allocEkin}
+                d={plot.allocDaraxtzor}
+                y={plot.allocYaylov}
+                b={plot.allocBoshqa}
+              />
+            }
+          />
           <Row
             label="Toifa o'zgartirish"
             value={plot.categoryChangeStatus || "—"}

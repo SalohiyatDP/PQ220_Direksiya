@@ -6,7 +6,6 @@ import { Card, CardHeader, Badge } from "@/components/ui";
 import { formatArea, plotTotalArea } from "@/lib/utils";
 import {
   LAND_TYPES,
-  LAND_LOCATIONS,
   RESERVE_STATUSES,
   ALLOCATION_STATUSES,
   CATEGORY_CHANGE_STATUSES,
@@ -90,7 +89,10 @@ type PlotLite = {
   areaDaraxtzor: number | null;
   areaYaylov: number | null;
   areaBoshqa: number | null;
-  initialLocation: string | null;
+  preEkin: number | null;
+  preDaraxtzor: number | null;
+  preYaylov: number | null;
+  preBoshqa: number | null;
   reserveStatus: string;
   allocationStatus: string;
   categoryChangeStatus: string | null;
@@ -131,7 +133,10 @@ export default async function DashboardPage() {
         areaDaraxtzor: true,
         areaYaylov: true,
         areaBoshqa: true,
-        initialLocation: true,
+        preEkin: true,
+        preDaraxtzor: true,
+        preYaylov: true,
+        preBoshqa: true,
         reserveStatus: true,
         allocationStatus: true,
         categoryChangeStatus: true,
@@ -167,14 +172,20 @@ export default async function DashboardPage() {
     ),
   }));
 
-  const locationRows = LAND_LOCATIONS.map((loc) => {
-    const items = list.filter((p) => p.initialLocation === loc);
-    return {
-      label: loc,
-      count: items.length,
-      area: items.reduce((s, p) => s + plotTotalArea(p), 0),
-    };
-  }).filter((r) => r.count > 0);
+  // Avvaldan zaxirada (yer turlari bo'yicha maydon)
+  const preRows = [
+    { key: "preEkin", label: "Ekin yeri" },
+    { key: "preDaraxtzor", label: "Ko'p yillik daraxtzorlar" },
+    { key: "preYaylov", label: "Yaylov" },
+    { key: "preBoshqa", label: "Boshqa yerlar" },
+  ].map((t) => ({
+    label: t.label,
+    count: 0,
+    area: list.reduce(
+      (s, p) => s + ((p[t.key as keyof PlotLite] as number | null) ?? 0),
+      0
+    ),
+  }));
 
   // Tuman kesimida
   const districtMap = new Map<string, PlotLite[]>();
@@ -246,8 +257,8 @@ export default async function DashboardPage() {
           unit="area"
         />
         <BarTable
-          title="Holat (foydalanuvchida / zaxirada)"
-          rows={locationRows}
+          title="Avvaldan zaxirada (yer turlari)"
+          rows={preRows}
           unit="area"
         />
         <Card>

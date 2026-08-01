@@ -20,9 +20,6 @@ export const LAND_TYPES = [
   { key: "areaBoshqa", label: "Boshqa yerlar" },
 ] as const;
 
-// Yerning dastlabki holati (qayerda turibdi)
-export const LAND_LOCATIONS = ["Foydalanuvchida", "Zaxirada"] as const;
-
 // Viloyatlar (O'zbekiston Respublikasi)
 export const REGIONS = [
   "Namangan",
