@@ -6,6 +6,7 @@ import { useLang } from "@/components/Providers";
 import { formatArea } from "@/lib/utils";
 import { statusKind } from "@/lib/constants";
 import { printHtml } from "@/lib/export";
+import { DEFAULT_STATS_VISIBILITY, type StatsVisibility } from "@/lib/settings";
 
 export interface StatRow {
   value: string;
@@ -213,10 +214,31 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function StatsView({ data }: { data: StatsData }) {
+export function StatsView({
+  data,
+  visibility = DEFAULT_STATS_VISIBILITY,
+}: {
+  data: StatsData;
+  visibility?: StatsVisibility;
+}) {
   const { t, tv } = useLang();
   const fa = (v: number) => formatArea(v, t("unit.ha"));
   const [tab, setTab] = useState<"general" | "basis">("general");
+
+  // Uch ustunli tahlil qatoridan nechta panel ko'rinishini hisoblaymiz
+  const analyticsShown =
+    (visibility.landTypes ? 1 : 0) +
+    (visibility.preReserve ? 1 : 0) +
+    (visibility.byDistrict ? 1 : 0);
+  const analyticsGrid =
+    analyticsShown >= 3
+      ? "lg:grid-cols-3"
+      : analyticsShown === 2
+      ? "lg:grid-cols-2"
+      : "lg:grid-cols-1";
+
+  // Agar asoslar tabi o'chirilgan bo'lsa, umumiy tabga qaytamiz
+  const activeTab = tab === "basis" && !visibility.basisTab ? "general" : tab;
 
   const cards = [
     { icon: "🏗️", label: t("stats.totalObjects"), value: data.totalObjects, gradient: "from-blue-50 to-white dark:from-slate-800 dark:to-slate-900" },
@@ -254,35 +276,41 @@ export function StatsView({ data }: { data: StatsData }) {
             )}</td></tr>`
         )
         .join("")}</table>`;
-    const generalProc = data.processes.map(procTable).join("");
-    const districtsHtml = `<h2>${esc(t("stats.byDistrict"))}</h2><table><tr><th>${esc(
-      t("col.district")
-    )}</th><th class="r">${esc(t("common.pieces"))}</th><th class="r">${esc(t("unit.ha"))}</th></tr>${data.districts
-      .map(
-        (d) =>
-          `<tr><td>${esc(`${d.region ? tv(d.region) + " " : ""}${tv(d.district)}`)}</td><td class="r">${d.count}</td><td class="r">${esc(
-            fa(d.area)
-          )}</td></tr>`
-      )
-      .join("")}</table>`;
-    const basisHtml =
-      `<h2>${esc(t("stats.tabBasis"))}</h2><table><tr><th>${esc(t("col.basis"))}</th><th class="r">${esc(
-        t("common.pieces")
-      )}</th><th class="r">${esc(t("stats.decreeArea"))}</th><th class="r">${esc(
-        t("stats.actualArea")
-      )}</th></tr>` +
-      data.basisGroups
-        .map(
-          (b) =>
-            `<tr><td>${esc(b.name)}</td><td class="r">${b.totalObjects}</td><td class="r">${esc(
-              fa(b.decreeSum)
-            )}</td><td class="r">${esc(fa(b.actualSum))}</td></tr>`
-        )
-        .join("") +
-      `</table>`;
+    const generalProc = visibility.processes
+      ? data.processes.map(procTable).join("")
+      : "";
+    const districtsHtml = visibility.byDistrict
+      ? `<h2>${esc(t("stats.byDistrict"))}</h2><table><tr><th>${esc(
+          t("col.district")
+        )}</th><th class="r">${esc(t("common.pieces"))}</th><th class="r">${esc(t("unit.ha"))}</th></tr>${data.districts
+          .map(
+            (d) =>
+              `<tr><td>${esc(`${d.region ? tv(d.region) + " " : ""}${tv(d.district)}`)}</td><td class="r">${d.count}</td><td class="r">${esc(
+                fa(d.area)
+              )}</td></tr>`
+          )
+          .join("")}</table>`
+      : "";
+    const basisHtml = visibility.basisTab
+      ? `<h2>${esc(t("stats.tabBasis"))}</h2><table><tr><th>${esc(t("col.basis"))}</th><th class="r">${esc(
+          t("common.pieces")
+        )}</th><th class="r">${esc(t("stats.decreeArea"))}</th><th class="r">${esc(
+          t("stats.actualArea")
+        )}</th></tr>` +
+        data.basisGroups
+          .map(
+            (b) =>
+              `<tr><td>${esc(b.name)}</td><td class="r">${b.totalObjects}</td><td class="r">${esc(
+                fa(b.decreeSum)
+              )}</td><td class="r">${esc(fa(b.actualSum))}</td></tr>`
+          )
+          .join("") +
+        `</table>`
+      : "";
+    const cardsPart = visibility.cards ? cardsHtml : "";
     const html = `<h1>${esc(t("stats.title"))}</h1><div class="muted">${esc(
       t("stats.subtitle")
-    )} · ${new Date().toLocaleDateString()}</div>${cardsHtml}${generalProc}${districtsHtml}${basisHtml}`;
+    )} · ${new Date().toLocaleDateString()}</div>${cardsPart}${generalProc}${districtsHtml}${basisHtml}`;
     printHtml(t("stats.title"), html);
   }
 
@@ -314,61 +342,76 @@ export function StatsView({ data }: { data: StatsData }) {
         </button>
       </div>
 
-      <div className="flex gap-2">
-        {tabBtn("general", t("stats.tabGeneral"))}
-        {tabBtn("basis", t("stats.tabBasis"))}
-      </div>
+      {visibility.basisTab ? (
+        <div className="flex gap-2">
+          {tabBtn("general", t("stats.tabGeneral"))}
+          {tabBtn("basis", t("stats.tabBasis"))}
+        </div>
+      ) : null}
 
-      {tab === "general" ? (
+      {activeTab === "general" ? (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {cards.map((c, i) => (
-              <StatCard key={i} {...c} />
-            ))}
-          </div>
-
-          <div>
-            <h2 className="mb-1 text-base font-semibold text-slate-700 dark:text-slate-200">
-              {t("stats.processStages")}
-            </h2>
-            <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">{t("stats.processHint")}</p>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {data.processes.map((p, i) => (
-                <Panel key={i} title={t(p.titleKey)}>
-                  {p.rows.length === 0 ? (
-                    <div className="py-6 text-center text-sm text-slate-400">{t("common.noData")}</div>
-                  ) : (
-                    <ProcessDonut rows={p.rows} />
-                  )}
-                </Panel>
+          {visibility.cards ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {cards.map((c, i) => (
+                <StatCard key={i} {...c} />
               ))}
             </div>
-          </div>
+          ) : null}
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Panel title={t("stats.landTypesArea")}>
-              <HBarList items={data.landTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
-            </Panel>
-            <Panel title={t("stats.preReserve")}>
-              <HBarList items={data.preTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
-              {ccNotes.length > 0 ? (
-                <div className="mt-3 border-t border-slate-100 pt-2 dark:border-slate-800">
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {t("stats.ofWhich")}:
-                  </span>
-                  <ul className="mt-1 space-y-0.5">
-                    {ccNotes.map((n, i) => (
-                      <li key={i} className="text-xs text-slate-500 dark:text-slate-400">• {n}</li>
-                    ))}
-                  </ul>
-                </div>
+          {visibility.processes ? (
+            <div>
+              <h2 className="mb-1 text-base font-semibold text-slate-700 dark:text-slate-200">
+                {t("stats.processStages")}
+              </h2>
+              <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">{t("stats.processHint")}</p>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {data.processes.map((p, i) => (
+                  <Panel key={i} title={t(p.titleKey)}>
+                    {p.rows.length === 0 ? (
+                      <div className="py-6 text-center text-sm text-slate-400">{t("common.noData")}</div>
+                    ) : (
+                      <ProcessDonut rows={p.rows} />
+                    )}
+                  </Panel>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {analyticsShown > 0 ? (
+            <div className={`grid grid-cols-1 gap-4 ${analyticsGrid}`}>
+              {visibility.landTypes ? (
+                <Panel title={t("stats.landTypesArea")}>
+                  <HBarList items={data.landTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
+                </Panel>
               ) : null}
-            </Panel>
-            <Panel title={t("stats.byDistrict")}>
-              <HBarList items={data.districts.map((x) => ({ label: `${x.region ? tv(x.region) + " " : ""}${tv(x.district)}`, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${fa(x.area)}` }))} />
-            </Panel>
-          </div>
+              {visibility.preReserve ? (
+                <Panel title={t("stats.preReserve")}>
+                  <HBarList items={data.preTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
+                  {ccNotes.length > 0 ? (
+                    <div className="mt-3 border-t border-slate-100 pt-2 dark:border-slate-800">
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        {t("stats.ofWhich")}:
+                      </span>
+                      <ul className="mt-1 space-y-0.5">
+                        {ccNotes.map((n, i) => (
+                          <li key={i} className="text-xs text-slate-500 dark:text-slate-400">• {n}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </Panel>
+              ) : null}
+              {visibility.byDistrict ? (
+                <Panel title={t("stats.byDistrict")}>
+                  <HBarList items={data.districts.map((x) => ({ label: `${x.region ? tv(x.region) + " " : ""}${tv(x.district)}`, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${fa(x.area)}` }))} />
+                </Panel>
+              ) : null}
+            </div>
+          ) : null}
 
+          {visibility.detail ? (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">{t("stats.detailTitle")}</h3>
@@ -425,6 +468,7 @@ export function StatsView({ data }: { data: StatsData }) {
               </table>
             </div>
           </div>
+          ) : null}
         </div>
       ) : (
         /* Asoslar bo'yicha tahlil */

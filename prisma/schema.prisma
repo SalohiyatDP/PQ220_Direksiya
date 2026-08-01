@@ -201,3 +201,13 @@ model Lot {
 
   @@index([landPlotId])
 }
+
+
+// Ilova sozlamalari (kalit-qiymat). Masalan: statistika bo'limida
+// qaysi bloklar ommaga ko'rsatilishi (JSON qiymat sifatida saqlanadi).
+model Setting {
+  key   String @id
+  value String
+
+  updatedAt DateTime @updatedAt @default(now())
+}

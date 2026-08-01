@@ -9,6 +9,7 @@ import {
   statusKind,
 } from "@/lib/constants";
 import { StatsView, type StatsData, type ProcessBlock } from "@/components/StatsView";
+import { STATS_VISIBILITY_KEY, parseStatsVisibility } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ function processes(list: PlotLite[]): ProcessBlock[] {
 export default async function DashboardPage() {
   await getCurrentUser();
 
-  const [plots, docCount, decisionCount, bases] = await Promise.all([
+  const [plots, docCount, decisionCount, bases, settingRow] = await Promise.all([
     prisma.landPlot.findMany({
       orderBy: [{ district: "asc" }, { projectName: "asc" }],
       select: {
@@ -99,7 +100,9 @@ export default async function DashboardPage() {
     prisma.document.count(),
     prisma.decision.count(),
     prisma.basis.findMany({ orderBy: { name: "asc" } }),
+    prisma.setting.findUnique({ where: { key: STATS_VISIBILITY_KEY } }),
   ]);
+  const visibility = parseStatsVisibility(settingRow?.value);
 
   const list = plots as PlotLite[];
   const decreeSum = list.reduce((s, p) => s + (p.areaDecree ?? 0), 0);
@@ -211,5 +214,5 @@ export default async function DashboardPage() {
     basisGroups,
   };
 
-  return <StatsView data={data} />;
+  return <StatsView data={data} visibility={visibility} />;
 }

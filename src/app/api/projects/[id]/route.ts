@@ -48,9 +48,20 @@ export async function PATCH(
     );
   }
 
-  const existing = await prisma.landPlot.findUnique({ where: { id } });
+  const existing = await prisma.landPlot.findUnique({
+    where: { id },
+    include: { _count: { select: { lots: true } } },
+  });
   if (!existing)
     return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
+
+  // Lotlar kiritilgan bo'lsa master reja holatini o'zgartirib bo'lmaydi
+  if (existing._count.lots > 0 && parsed.data.masterPlan !== existing.masterPlan) {
+    return NextResponse.json(
+      { error: "Lotlar kiritilgan — master reja holatini o'zgartirib bo'lmaydi" },
+      { status: 400 }
+    );
+  }
 
   const plot = await prisma.landPlot.update({
     where: { id },

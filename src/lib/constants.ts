@@ -140,6 +140,17 @@ export const AUCTION_STATUSES = [
   "Auksionda",
   "G'olib aniqlangan",
 ] as const;
+export const DEFAULT_AUCTION_STATUS = "Qo'yilmagan";
+export const MASTER_PLAN_DONE = "Ishlab chiqilgan";
+
+// Auksion holati turi (statistika/badge ranglari uchun)
+export function auctionKind(
+  value?: string | null
+): "none" | "todo" | "progress" | "done" {
+  if (value === "G'olib aniqlangan") return "done";
+  if (value === "Auksionda") return "progress";
+  return "todo"; // Qo'yilmagan
+}
 
 /* ------------------------------- Qaror turlari ------------------------------- */
 

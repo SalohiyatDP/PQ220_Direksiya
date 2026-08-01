@@ -24,6 +24,7 @@ export function Nav({ user }: { user: SessionPayload }) {
     ...(isAdmin ? [{ href: "/plots", label: t("nav.plots") }] : []),
     ...(isAdmin ? [{ href: "/decisions", label: t("nav.land") }] : []),
     ...(isAdmin ? [{ href: "/users", label: t("nav.users") }] : []),
+    ...(isAdmin ? [{ href: "/settings", label: t("nav.settings") }] : []),
   ];
 
   async function handleLogout() {

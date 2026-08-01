@@ -97,6 +97,48 @@ export const Select = React.forwardRef<
   );
 });
 
+/* ------------------------------ Checkbox ------------------------------ */
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  hint,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/60",
+        disabled && "cursor-not-allowed opacity-60"
+      )}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-600 focus:ring-brand-500 dark:border-slate-600 dark:bg-slate-900"
+      />
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-slate-800 dark:text-slate-100">
+          {label}
+        </span>
+        {hint ? (
+          <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+            {hint}
+          </span>
+        ) : null}
+      </span>
+    </label>
+  );
+}
+
 /* -------------------------------- Label ------------------------------- */
 export function Label({
   className,

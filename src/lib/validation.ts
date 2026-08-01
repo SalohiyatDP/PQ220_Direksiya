@@ -104,6 +104,23 @@ export const projectPatchSchema = z.object({
   masterPlan: z.enum(["Ishlanmagan", "Jarayonda", "Ishlab chiqilgan"]),
 });
 
+// Lot (auksion birligi) yaratish/yangilash
+export const lotCreateSchema = z.object({
+  number: strOrNull,
+  area: numOrNull,
+  auctionStatus: statusWithDefault("Qo'yilmagan"),
+  note: strOrNull,
+});
+
+export const lotPatchSchema = z.object({
+  number: strOrNull.optional(),
+  area: numOrNull.optional(),
+  auctionStatus: z
+    .enum(["Qo'yilmagan", "Auksionda", "G'olib aniqlangan"])
+    .optional(),
+  note: strOrNull.optional(),
+});
+
 // Qaror metama'lumotlari (fayl alohida multipart orqali keladi)
 export const decisionMetaSchema = z.object({
   type: z.enum(["RESERVE", "ALLOCATION", "CATEGORY_CHANGE", "ALLOC543"]),

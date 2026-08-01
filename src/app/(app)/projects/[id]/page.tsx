@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
@@ -36,12 +37,13 @@ export default async function ProjectDetailPage({
     name: plot.projectName,
     area: plotTotalArea(plot),
     masterPlan: plot.masterPlan ?? DEFAULT_MASTER_PLAN,
-    lots: {
-      count: plot.lots.length,
-      notPlaced: plot.lots.filter((l) => l.auctionStatus === "Qo'yilmagan").length,
-      inAuction: plot.lots.filter((l) => l.auctionStatus === "Auksionda").length,
-      winner: plot.lots.filter((l) => l.auctionStatus === "G'olib aniqlangan").length,
-    },
+    lots: plot.lots.map((l) => ({
+      id: l.id,
+      number: l.number,
+      area: l.area,
+      auctionStatus: l.auctionStatus,
+      note: l.note,
+    })),
   };
 
   return (
