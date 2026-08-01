@@ -13,6 +13,7 @@ import { StatsView, type StatsData, type ProcessBlock } from "@/components/Stats
 export const dynamic = "force-dynamic";
 
 type PlotLite = {
+  id: number;
   basisId: number | null;
   region: string | null;
   district: string | null;
@@ -73,6 +74,7 @@ export default async function DashboardPage() {
     prisma.landPlot.findMany({
       orderBy: [{ district: "asc" }, { projectName: "asc" }],
       select: {
+        id: true,
         basisId: true,
         region: true,
         district: true,
@@ -160,6 +162,7 @@ export default async function DashboardPage() {
     items: items.map((p) => {
       const actual = plotTotalArea(p);
       return {
+        id: p.id,
         projectName: p.projectName,
         landUser: p.landUser,
         decree: p.areaDecree ?? 0,

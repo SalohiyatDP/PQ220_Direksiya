@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import Link from "next/link";
 import { useLang } from "@/components/Providers";
 import { formatArea } from "@/lib/utils";
 import { statusKind } from "@/lib/constants";
@@ -40,6 +41,7 @@ export interface StatsData {
     decree: number;
     actual: number;
     items: {
+      id: number;
       projectName: string;
       landUser: string;
       decree: number;
@@ -391,7 +393,14 @@ export function StatsView({ data }: { data: StatsData }) {
                         </tr>
                         {g.items.map((it, idx) => (
                           <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                            <td className="px-3 py-2 text-slate-800 dark:text-slate-100">{it.projectName}</td>
+                            <td className="px-3 py-2">
+                              <Link
+                                href={`/plots/${it.id}`}
+                                className="font-medium text-brand-700 hover:underline dark:text-brand-300"
+                              >
+                                {it.projectName}
+                              </Link>
+                            </td>
                             <td className="px-3 py-2 text-slate-600 dark:text-slate-300">{it.landUser}</td>
                             <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{formatArea(it.decree)}</td>
                             <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{formatArea(it.actual)}</td>
