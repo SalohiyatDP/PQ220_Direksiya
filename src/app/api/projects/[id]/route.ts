@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireAdmin, isResponse } from "@/lib/current-user";
-import { projectSchema } from "@/lib/validation";
+import { projectPatchSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,16 +21,16 @@ export async function GET(
   const id = await getId(params);
   if (!id) return NextResponse.json({ error: "Noto'g'ri ID" }, { status: 400 });
 
-  const project = await prisma.project.findUnique({
+  const plot = await prisma.landPlot.findUnique({
     where: { id },
     include: { lots: { orderBy: { createdAt: "asc" } } },
   });
-  if (!project)
-    return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
-  return NextResponse.json(project);
+  if (!plot) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
+  return NextResponse.json(plot);
 }
 
-export async function PUT(
+// Loyiha (yer uchastkasi) master reja holatini yangilash
+export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -40,35 +40,21 @@ export async function PUT(
   if (!id) return NextResponse.json({ error: "Noto'g'ri ID" }, { status: 400 });
 
   const body = await req.json().catch(() => null);
-  const parsed = projectSchema.safeParse(body);
+  const parsed = projectPatchSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message || "Ma'lumotlar noto'g'ri" },
+      { error: "Ma'lumotlar noto'g'ri" },
       { status: 400 }
     );
   }
 
-  const existing = await prisma.project.findUnique({ where: { id } });
+  const existing = await prisma.landPlot.findUnique({ where: { id } });
   if (!existing)
     return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
-  const project = await prisma.project.update({ where: { id }, data: parsed.data });
-  return NextResponse.json(project);
-}
-
-export async function DELETE(
-  _req: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const auth = await requireAdmin();
-  if (isResponse(auth)) return auth;
-  const id = await getId(params);
-  if (!id) return NextResponse.json({ error: "Noto'g'ri ID" }, { status: 400 });
-
-  const existing = await prisma.project.findUnique({ where: { id } });
-  if (!existing)
-    return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
-
-  await prisma.project.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  const plot = await prisma.landPlot.update({
+    where: { id },
+    data: { masterPlan: parsed.data.masterPlan },
+  });
+  return NextResponse.json(plot);
 }

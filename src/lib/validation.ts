@@ -110,14 +110,9 @@ export const basisSchema = z.object({
   note: strOrNull,
 });
 
-// Loyiha (Project)
-export const projectSchema = z.object({
-  region: strOrNull,
-  district: strOrNull,
-  name: z.string().trim().min(1, "Loyiha nomini kiriting"),
-  actualArea: numOrNull,
-  masterPlan: statusWithDefault("Ishlanmagan"),
-  note: strOrNull,
+// Loyiha (= yer uchastkasi) master reja holatini yangilash
+export const projectPatchSchema = z.object({
+  masterPlan: z.enum(["Ishlanmagan", "Jarayonda", "Ishlab chiqilgan"]),
 });
 
 // Qaror metama'lumotlari (fayl alohida multipart orqali keladi)

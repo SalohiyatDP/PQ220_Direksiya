@@ -138,6 +138,10 @@ model LandPlot {
   // Qo'shimcha izoh
   note String?
 
+  // Loyiha (master reja holati) va lotlar
+  masterPlan String @default("Ishlanmagan")
+  lots       Lot[]
+
   documents Document[]
 
   createdAt DateTime @default(now())
@@ -178,33 +182,12 @@ model Document {
 
 
 
-// Loyiha (turizm loyihalari)
-model Project {
-  id Int @id @default(autoincrement())
-
-  region   String?
-  district String?
-  name     String // loyiha nomi
-
-  actualArea Float? // amaldagi maydoni (ga)
-
-  // Master reja holati: Ishlanmagan | Jarayonda | Ishlab chiqilgan
-  masterPlan String @default("Ishlanmagan")
-
-  note String?
-
-  lots Lot[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-// Loyiha loti (auksion birligi)
+// Lot (yer uchastkasi = loyiha uchun auksion birligi)
 model Lot {
   id Int @id @default(autoincrement())
 
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  projectId Int
+  landPlot   LandPlot @relation(fields: [landPlotId], references: [id], onDelete: Cascade)
+  landPlotId Int
 
   number String? // lot raqami
   area   Float?
@@ -216,5 +199,5 @@ model Lot {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([projectId])
+  @@index([landPlotId])
 }
