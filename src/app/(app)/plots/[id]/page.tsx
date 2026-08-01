@@ -40,6 +40,7 @@ export default async function PlotDetailPage({
   if (user.role !== "ADMIN") redirect("/");
 
   const { t, tv } = await getT();
+  const fa = (v: number | null | undefined) => formatArea(v, t("unit.ha"));
 
   const { id } = await params;
   const plotId = Number(id);
@@ -106,10 +107,10 @@ export default async function PlotDetailPage({
   }) {
     return (
       <span className="space-x-3">
-        <span>{t("col.ekin")}: {formatArea(e)}</span>
-        <span>{t("col.daraxtzor")}: {formatArea(d)}</span>
-        <span>{t("col.yaylov")}: {formatArea(y)}</span>
-        <span>{t("col.boshqa")}: {formatArea(b)}</span>
+        <span>{t("col.ekin")}: {fa(e)}</span>
+        <span>{t("col.daraxtzor")}: {fa(d)}</span>
+        <span>{t("col.yaylov")}: {fa(y)}</span>
+        <span>{t("col.boshqa")}: {fa(b)}</span>
       </span>
     );
   }
@@ -156,20 +157,20 @@ export default async function PlotDetailPage({
       <Card>
         <CardHeader title={t("detail.area")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-          <Row label={t("stats.decreeArea")} value={formatArea(plot.areaDecree)} />
-          <Row label={t("col.ekin")} value={formatArea(plot.areaEkin)} />
-          <Row label={t("col.daraxtzor")} value={formatArea(plot.areaDaraxtzor)} />
-          <Row label={t("col.yaylov")} value={formatArea(plot.areaYaylov)} />
-          <Row label={t("col.boshqa")} value={formatArea(plot.areaBoshqa)} />
+          <Row label={t("stats.decreeArea")} value={fa(plot.areaDecree)} />
+          <Row label={t("col.ekin")} value={fa(plot.areaEkin)} />
+          <Row label={t("col.daraxtzor")} value={fa(plot.areaDaraxtzor)} />
+          <Row label={t("col.yaylov")} value={fa(plot.areaYaylov)} />
+          <Row label={t("col.boshqa")} value={fa(plot.areaBoshqa)} />
           <div className="grid grid-cols-1 gap-1 bg-slate-50 px-4 py-3 dark:bg-slate-800 sm:grid-cols-3">
             <dt className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               {t("col.actualTotal")}
             </dt>
             <dd className="text-sm font-semibold text-slate-900 dark:text-white sm:col-span-2">
-              {formatArea(total)}
+              {fa(total)}
             </dd>
           </div>
-          <Row label={t("col.diff")} value={formatArea(total - (plot.areaDecree ?? 0))} />
+          <Row label={t("col.diff")} value={fa(total - (plot.areaDecree ?? 0))} />
           <Row
             label={t("plots.g.preReserve")}
             value={<Break e={plot.preEkin} d={plot.preDaraxtzor} y={plot.preYaylov} b={plot.preBoshqa} />}
@@ -189,7 +190,7 @@ export default async function PlotDetailPage({
           <Row label={t("plots.g.category")} value={tv(plot.categoryChangeStatus) || "—"} />
           {isCategoryChangeActive(plot.categoryChangeStatus) ? (
             <>
-              <Row label={t("col.area")} value={formatArea(plot.ccArea)} />
+              <Row label={t("col.area")} value={fa(plot.ccArea)} />
               <Row label={t("col.decision")} value={<DecisionCell decision={plot.categoryChangeDecision} />} />
             </>
           ) : null}

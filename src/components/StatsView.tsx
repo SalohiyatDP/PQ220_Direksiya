@@ -113,7 +113,8 @@ function StatCard({
 }
 
 function ProcessDonut({ rows }: { rows: StatRow[] }) {
-  const { tv } = useLang();
+  const { t, tv } = useLang();
+  const fa = (v: number) => formatArea(v, t("unit.ha"));
   const [hovered, setHovered] = useState<number | null>(null);
 
   const areaTotal = rows.reduce((s, r) => s + r.area, 0);
@@ -159,7 +160,7 @@ function ProcessDonut({ rows }: { rows: StatRow[] }) {
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-2xl font-bold text-slate-800 dark:text-white">{pct}%</span>
           <span className="text-[10px] text-slate-400">
-            {byArea ? formatArea(areaTotal) : total}
+            {byArea ? fa(areaTotal) : total}
           </span>
         </div>
       </div>
@@ -173,7 +174,7 @@ function ProcessDonut({ rows }: { rows: StatRow[] }) {
               <span className="truncate text-slate-700 dark:text-slate-200">{tv(seg.value)}</span>
             </span>
             <span className="shrink-0 whitespace-nowrap font-medium text-slate-800 dark:text-slate-100">
-              {seg.count} · {formatArea(seg.area)}
+              {seg.count} · {fa(seg.area)}
             </span>
           </li>
         ))}
@@ -214,24 +215,25 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 
 export function StatsView({ data }: { data: StatsData }) {
   const { t, tv } = useLang();
+  const fa = (v: number) => formatArea(v, t("unit.ha"));
   const [tab, setTab] = useState<"general" | "basis">("general");
 
   const cards = [
     { icon: "🏗️", label: t("stats.totalObjects"), value: data.totalObjects, gradient: "from-blue-50 to-white dark:from-slate-800 dark:to-slate-900" },
-    { icon: "📜", label: t("stats.decreeArea"), value: formatArea(data.decreeSum), gradient: "from-emerald-50 to-white dark:from-slate-800 dark:to-slate-900" },
-    { icon: "📐", label: t("stats.actualArea"), value: formatArea(data.actualSum), gradient: "from-teal-50 to-white dark:from-slate-800 dark:to-slate-900" },
-    { icon: "⚖️", label: t("stats.diff"), value: formatArea(data.farqSum), gradient: "from-amber-50 to-white dark:from-slate-800 dark:to-slate-900" },
+    { icon: "📜", label: t("stats.decreeArea"), value: fa(data.decreeSum), gradient: "from-emerald-50 to-white dark:from-slate-800 dark:to-slate-900" },
+    { icon: "📐", label: t("stats.actualArea"), value: fa(data.actualSum), gradient: "from-teal-50 to-white dark:from-slate-800 dark:to-slate-900" },
+    { icon: "⚖️", label: t("stats.diff"), value: fa(data.farqSum), gradient: "from-amber-50 to-white dark:from-slate-800 dark:to-slate-900" },
     { icon: "📋", label: t("stats.decisions"), value: data.decisionCount, gradient: "from-violet-50 to-white dark:from-slate-800 dark:to-slate-900" },
     { icon: "📎", label: t("stats.documents"), value: data.docCount, gradient: "from-sky-50 to-white dark:from-slate-800 dark:to-slate-900" },
   ];
 
   const ccNotes: string[] = [];
   if (data.ccBreakdown.toSubmit > 0)
-    ccNotes.push(`${formatArea(data.ccBreakdown.toSubmit)} ${t("stats.ccToSubmit")}`);
+    ccNotes.push(`${fa(data.ccBreakdown.toSubmit)} ${t("stats.ccToSubmit")}`);
   if (data.ccBreakdown.submitted > 0)
-    ccNotes.push(`${formatArea(data.ccBreakdown.submitted)} ${t("stats.ccSubmitted")}`);
+    ccNotes.push(`${fa(data.ccBreakdown.submitted)} ${t("stats.ccSubmitted")}`);
   if (data.ccBreakdown.changed > 0)
-    ccNotes.push(`${formatArea(data.ccBreakdown.changed)} ${t("stats.ccChanged")}`);
+    ccNotes.push(`${fa(data.ccBreakdown.changed)} ${t("stats.ccChanged")}`);
 
   function onExportPdf() {
     const esc = (v: unknown) =>
@@ -242,24 +244,24 @@ export function StatsView({ data }: { data: StatsData }) {
     const procTable = (block: ProcessBlock) =>
       `<h2>${esc(t(block.titleKey))}</h2><table><tr><th>${esc(t("col.status"))}</th><th class="r">${esc(
         t("common.pieces")
-      )}</th><th class="r">ga</th></tr>${block.rows
+      )}</th><th class="r">${esc(t("unit.ha"))}</th></tr>${block.rows
         .map(
           (r) =>
             `<tr><td><span class="dot" style="background:${segColor(
               r.kind
             )}"></span>${esc(tv(r.value))}</td><td class="r">${r.count}</td><td class="r">${esc(
-              formatArea(r.area)
+              fa(r.area)
             )}</td></tr>`
         )
         .join("")}</table>`;
     const generalProc = data.processes.map(procTable).join("");
     const districtsHtml = `<h2>${esc(t("stats.byDistrict"))}</h2><table><tr><th>${esc(
       t("col.district")
-    )}</th><th class="r">${esc(t("common.pieces"))}</th><th class="r">ga</th></tr>${data.districts
+    )}</th><th class="r">${esc(t("common.pieces"))}</th><th class="r">${esc(t("unit.ha"))}</th></tr>${data.districts
       .map(
         (d) =>
           `<tr><td>${esc(`${d.region ? d.region + " " : ""}${d.district}`)}</td><td class="r">${d.count}</td><td class="r">${esc(
-            formatArea(d.area)
+            fa(d.area)
           )}</td></tr>`
       )
       .join("")}</table>`;
@@ -273,8 +275,8 @@ export function StatsView({ data }: { data: StatsData }) {
         .map(
           (b) =>
             `<tr><td>${esc(b.name)}</td><td class="r">${b.totalObjects}</td><td class="r">${esc(
-              formatArea(b.decreeSum)
-            )}</td><td class="r">${esc(formatArea(b.actualSum))}</td></tr>`
+              fa(b.decreeSum)
+            )}</td><td class="r">${esc(fa(b.actualSum))}</td></tr>`
         )
         .join("") +
       `</table>`;
@@ -345,10 +347,10 @@ export function StatsView({ data }: { data: StatsData }) {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Panel title={t("stats.landTypesArea")}>
-              <HBarList items={data.landTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: formatArea(x.area) }))} />
+              <HBarList items={data.landTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
             </Panel>
             <Panel title={t("stats.preReserve")}>
-              <HBarList items={data.preTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: formatArea(x.area) }))} />
+              <HBarList items={data.preTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
               {ccNotes.length > 0 ? (
                 <div className="mt-3 border-t border-slate-100 pt-2 dark:border-slate-800">
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -363,7 +365,7 @@ export function StatsView({ data }: { data: StatsData }) {
               ) : null}
             </Panel>
             <Panel title={t("stats.byDistrict")}>
-              <HBarList items={data.districts.map((x) => ({ label: `${x.region ? x.region + " " : ""}${x.district}`, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${formatArea(x.area)}` }))} />
+              <HBarList items={data.districts.map((x) => ({ label: `${x.region ? x.region + " " : ""}${x.district}`, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${fa(x.area)}` }))} />
             </Panel>
           </div>
 
@@ -402,18 +404,18 @@ export function StatsView({ data }: { data: StatsData }) {
                               </Link>
                             </td>
                             <td className="px-3 py-2 text-slate-600 dark:text-slate-300">{it.landUser}</td>
-                            <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{formatArea(it.decree)}</td>
-                            <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{formatArea(it.actual)}</td>
-                            <td className={`px-3 py-2 text-right ${it.farq !== 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-400"}`}>{formatArea(it.farq)}</td>
+                            <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{fa(it.decree)}</td>
+                            <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{fa(it.actual)}</td>
+                            <td className={`px-3 py-2 text-right ${it.farq !== 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-400"}`}>{fa(it.farq)}</td>
                             <td className="px-3 py-2"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls(statusKind(it.reserveStatus))}`}>{tv(it.reserveStatus)}</span></td>
                             <td className="px-3 py-2"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls(statusKind(it.allocationStatus))}`}>{tv(it.allocationStatus)}</span></td>
                           </tr>
                         ))}
                         <tr className="bg-slate-50 font-medium text-slate-700 dark:bg-slate-800/40 dark:text-slate-200">
                           <td className="px-3 py-2" colSpan={2}>{t("plots.jami")} ({g.district})</td>
-                          <td className="px-3 py-2 text-right">{formatArea(g.decree)}</td>
-                          <td className="px-3 py-2 text-right">{formatArea(g.actual)}</td>
-                          <td className="px-3 py-2 text-right">{formatArea(g.actual - g.decree)}</td>
+                          <td className="px-3 py-2 text-right">{fa(g.decree)}</td>
+                          <td className="px-3 py-2 text-right">{fa(g.actual)}</td>
+                          <td className="px-3 py-2 text-right">{fa(g.actual - g.decree)}</td>
                           <td className="px-3 py-2" colSpan={2}></td>
                         </tr>
                       </Fragment>
@@ -438,8 +440,8 @@ export function StatsView({ data }: { data: StatsData }) {
                   <h3 className="text-base font-semibold text-slate-800 dark:text-white">{b.name}</h3>
                   <div className="flex flex-wrap gap-4 text-sm">
                     <span className="text-slate-500 dark:text-slate-400">{t("stats.totalObjects")}: <b className="text-slate-800 dark:text-slate-100">{b.totalObjects}</b></span>
-                    <span className="text-slate-500 dark:text-slate-400">{t("stats.decreeArea")}: <b className="text-slate-800 dark:text-slate-100">{formatArea(b.decreeSum)}</b></span>
-                    <span className="text-slate-500 dark:text-slate-400">{t("stats.actualArea")}: <b className="text-slate-800 dark:text-slate-100">{formatArea(b.actualSum)}</b></span>
+                    <span className="text-slate-500 dark:text-slate-400">{t("stats.decreeArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.decreeSum)}</b></span>
+                    <span className="text-slate-500 dark:text-slate-400">{t("stats.actualArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.actualSum)}</b></span>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

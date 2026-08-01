@@ -15,10 +15,13 @@ export function formatDate(date: Date | string | null | undefined): string {
   return `${dd}.${mm}.${yyyy}`;
 }
 
-// Maydonni (gektar) ko'rsatish
-export function formatArea(value: number | null | undefined): string {
+// Maydonni (gektar) ko'rsatish. Birlik (ga/га/ha) tilга qarab uzatiladi.
+export function formatArea(
+  value: number | null | undefined,
+  unit = "ga"
+): string {
   if (value === null || value === undefined) return "—";
-  return `${value.toLocaleString("uz-UZ", { maximumFractionDigits: 4 })} ga`;
+  return `${value.toLocaleString("uz-UZ", { maximumFractionDigits: 4 })} ${unit}`;
 }
 
 // Fayl hajmini o'qish uchun qulay formatga o'tkazish

@@ -45,6 +45,7 @@ const uz: Dict = {
   "common.search": "Qidirish",
   "common.loading": "...",
   "common.pieces": "ta",
+  "unit.ha": "ga",
   "common.noData": "Ma'lumot yo'q",
   "common.saving": "Saqlanmoqda...",
 
@@ -201,6 +202,7 @@ const cyr: Dict = {
   "common.search": "Қидириш",
   "common.loading": "...",
   "common.pieces": "та",
+  "unit.ha": "га",
   "common.noData": "Маълумот йўқ",
   "common.saving": "Сақланмоқда...",
 
@@ -357,6 +359,7 @@ const ru: Dict = {
   "common.search": "Поиск",
   "common.loading": "...",
   "common.pieces": "шт.",
+  "unit.ha": "га",
   "common.noData": "Нет данных",
   "common.saving": "Сохранение...",
 
@@ -513,6 +516,7 @@ const en: Dict = {
   "common.search": "Search",
   "common.loading": "...",
   "common.pieces": "pcs",
+  "unit.ha": "ha",
   "common.noData": "No data",
   "common.saving": "Saving...",
 

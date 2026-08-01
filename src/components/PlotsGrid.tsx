@@ -234,6 +234,7 @@ export function PlotsGrid({
   bases: BasisOption[];
 }) {
   const { t, tv } = useLang();
+  const fa = (v: number) => formatArea(v, t("unit.ha"));
   const [rows, setRows] = useState<GridRow[]>(initialRows);
   const [error, setError] = useState<string | null>(null);
 
@@ -537,7 +538,7 @@ export function PlotsGrid({
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {t("plots.editHint")}. {t("plots.total")}: {rows.length}{" "}
-            {t("common.pieces")} · {formatArea(totals.total)}
+            {t("common.pieces")} · {fa(totals.total)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -602,7 +603,7 @@ export function PlotsGrid({
               <th className={th} rowSpan={2}>{t("plots.decreeArea")}</th>
               <th className={`${th} bg-slate-200 dark:bg-slate-700`} rowSpan={2}>{t("col.actualTotal")}</th>
               <th className={th} colSpan={4}>{t("plots.g.landTypes")}</th>
-              <th className={`${th} bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200`} rowSpan={2}>{t("col.diff")} (ga)</th>
+              <th className={`${th} bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200`} rowSpan={2}>{t("col.diff")} ({t("unit.ha")})</th>
               <th className={`${th} bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200`} colSpan={4}>{t("plots.g.preReserve")}</th>
               <th className={`${th} bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200`} colSpan={6}>{t("plots.g.reserve")}</th>
               <th className={`${th} bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200`} colSpan={6}>{t("plots.g.allocation")}</th>
