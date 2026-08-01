@@ -9,7 +9,7 @@ import {
   statusKind,
 } from "@/lib/constants";
 import { StatsView, type StatsData, type ProcessBlock } from "@/components/StatsView";
-import { STATS_VISIBILITY_KEY, parseStatsVisibility } from "@/lib/settings";
+import { STATS_VISIBILITY_KEY, parseStatsSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,7 @@ type PlotLite = {
   categoryChangeStatus: string | null;
   alloc543Status: string | null;
   ccArea: number | null;
+  createdAt: Date;
 };
 
 function buildRows(
@@ -95,6 +96,7 @@ export default async function DashboardPage() {
         categoryChangeStatus: true,
         alloc543Status: true,
         ccArea: true,
+        createdAt: true,
       },
     }),
     prisma.document.count(),
@@ -102,7 +104,7 @@ export default async function DashboardPage() {
     prisma.basis.findMany({ orderBy: { name: "asc" } }),
     prisma.setting.findUnique({ where: { key: STATS_VISIBILITY_KEY } }),
   ]);
-  const visibility = parseStatsVisibility(settingRow?.value);
+  const settings = parseStatsSettings(settingRow?.value);
 
   const list = plots as PlotLite[];
   const decreeSum = list.reduce((s, p) => s + (p.areaDecree ?? 0), 0);
@@ -198,6 +200,17 @@ export default async function DashboardPage() {
     }))
     .sort((a, b) => b.actualSum - a.actualSum);
 
+  // Loyihalar ro'yxati (kiritilgan tartibda — Loyihalar sahifasidagi kabi)
+  const projects = [...list]
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    .map((p) => ({
+      id: p.id,
+      region: p.region ?? "",
+      district: p.district ?? "",
+      name: p.projectName,
+      actualArea: plotTotalArea(p),
+    }));
+
   const data: StatsData = {
     totalObjects: list.length,
     decreeSum,
@@ -212,7 +225,8 @@ export default async function DashboardPage() {
     districts,
     detail,
     basisGroups,
+    projects,
   };
 
-  return <StatsView data={data} visibility={visibility} />;
+  return <StatsView data={data} settings={settings} />;
 }

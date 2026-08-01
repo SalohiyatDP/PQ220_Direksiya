@@ -6,7 +6,11 @@ import { useLang } from "@/components/Providers";
 import { formatArea } from "@/lib/utils";
 import { statusKind } from "@/lib/constants";
 import { printHtml } from "@/lib/export";
-import { DEFAULT_STATS_VISIBILITY, type StatsVisibility } from "@/lib/settings";
+import {
+  DEFAULT_STATS_SETTINGS,
+  type StatsSettings,
+  type StatCard,
+} from "@/lib/settings";
 
 export interface StatRow {
   value: string;
@@ -58,6 +62,13 @@ export interface StatsData {
     decreeSum: number;
     actualSum: number;
     processes: ProcessBlock[];
+  }[];
+  projects: {
+    id: number;
+    region: string;
+    district: string;
+    name: string;
+    actualArea: number;
   }[];
 }
 
@@ -216,14 +227,15 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 
 export function StatsView({
   data,
-  visibility = DEFAULT_STATS_VISIBILITY,
+  settings = DEFAULT_STATS_SETTINGS,
 }: {
   data: StatsData;
-  visibility?: StatsVisibility;
+  settings?: StatsSettings;
 }) {
   const { t, tv } = useLang();
   const fa = (v: number) => formatArea(v, t("unit.ha"));
-  const [tab, setTab] = useState<"general" | "basis">("general");
+  const visibility = settings.sections;
+  const [tab, setTab] = useState<"general" | "basis" | "projects">("general");
 
   // Uch ustunli tahlil qatoridan nechta panel ko'rinishini hisoblaymiz
   const analyticsShown =
@@ -237,17 +249,22 @@ export function StatsView({
       ? "lg:grid-cols-2"
       : "lg:grid-cols-1";
 
-  // Agar asoslar tabi o'chirilgan bo'lsa, umumiy tabga qaytamiz
-  const activeTab = tab === "basis" && !visibility.basisTab ? "general" : tab;
+  // Faol bo'lmagan tab tanlangan bo'lsa, umumiy tabga qaytamiz
+  const activeTab =
+    (tab === "basis" && !visibility.basisTab) ||
+    (tab === "projects" && !visibility.projectsTab)
+      ? "general"
+      : tab;
 
-  const cards = [
-    { icon: "🏗️", label: t("stats.totalObjects"), value: data.totalObjects, gradient: "from-blue-50 to-white dark:from-slate-800 dark:to-slate-900" },
-    { icon: "📜", label: t("stats.decreeArea"), value: fa(data.decreeSum), gradient: "from-emerald-50 to-white dark:from-slate-800 dark:to-slate-900" },
-    { icon: "📐", label: t("stats.actualArea"), value: fa(data.actualSum), gradient: "from-teal-50 to-white dark:from-slate-800 dark:to-slate-900" },
-    { icon: "⚖️", label: t("stats.diff"), value: fa(data.farqSum), gradient: "from-amber-50 to-white dark:from-slate-800 dark:to-slate-900" },
-    { icon: "📋", label: t("stats.decisions"), value: data.decisionCount, gradient: "from-violet-50 to-white dark:from-slate-800 dark:to-slate-900" },
-    { icon: "📎", label: t("stats.documents"), value: data.docCount, gradient: "from-sky-50 to-white dark:from-slate-800 dark:to-slate-900" },
+  const allCards: { key: StatCard; icon: string; label: string; value: React.ReactNode; gradient: string }[] = [
+    { key: "totalObjects", icon: "🏗️", label: t("stats.totalObjects"), value: data.totalObjects, gradient: "from-blue-50 to-white dark:from-slate-800 dark:to-slate-900" },
+    { key: "decreeArea", icon: "📜", label: t("stats.decreeArea"), value: fa(data.decreeSum), gradient: "from-emerald-50 to-white dark:from-slate-800 dark:to-slate-900" },
+    { key: "actualArea", icon: "📐", label: t("stats.actualArea"), value: fa(data.actualSum), gradient: "from-teal-50 to-white dark:from-slate-800 dark:to-slate-900" },
+    { key: "diff", icon: "⚖️", label: t("stats.diff"), value: fa(data.farqSum), gradient: "from-amber-50 to-white dark:from-slate-800 dark:to-slate-900" },
+    { key: "decisions", icon: "📋", label: t("stats.decisions"), value: data.decisionCount, gradient: "from-violet-50 to-white dark:from-slate-800 dark:to-slate-900" },
+    { key: "documents", icon: "📎", label: t("stats.documents"), value: data.docCount, gradient: "from-sky-50 to-white dark:from-slate-800 dark:to-slate-900" },
   ];
+  const cards = allCards.filter((c) => settings.cards[c.key]);
 
   const ccNotes: string[] = [];
   if (data.ccBreakdown.toSubmit > 0)
@@ -314,7 +331,7 @@ export function StatsView({
     printHtml(t("stats.title"), html);
   }
 
-  const tabBtn = (key: "general" | "basis", label: string) => (
+  const tabBtn = (key: "general" | "basis" | "projects", label: string) => (
     <button
       onClick={() => setTab(key)}
       className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
@@ -342,10 +359,11 @@ export function StatsView({
         </button>
       </div>
 
-      {visibility.basisTab ? (
-        <div className="flex gap-2">
+      {visibility.basisTab || visibility.projectsTab ? (
+        <div className="flex flex-wrap gap-2">
           {tabBtn("general", t("stats.tabGeneral"))}
-          {tabBtn("basis", t("stats.tabBasis"))}
+          {visibility.projectsTab ? tabBtn("projects", t("proj.title")) : null}
+          {visibility.basisTab ? tabBtn("basis", t("stats.tabBasis")) : null}
         </div>
       ) : null}
 
@@ -469,6 +487,56 @@ export function StatsView({
             </div>
           </div>
           ) : null}
+        </div>
+      ) : activeTab === "projects" ? (
+        /* Loyihalar ro'yxati (ommaviy statistika) */
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {t("proj.title")}
+            </h3>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {t("plots.total")}: {data.projects.length} {t("common.pieces")} ·{" "}
+              {fa(data.projects.reduce((s, p) => s + p.actualArea, 0))}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
+              <thead className="bg-slate-50 dark:bg-slate-800/60">
+                <tr>
+                  <th className="px-3 py-2.5 text-left font-semibold text-slate-600 dark:text-slate-300">№</th>
+                  <th className="px-3 py-2.5 text-left font-semibold text-slate-600 dark:text-slate-300">{t("col.region")}</th>
+                  <th className="px-3 py-2.5 text-left font-semibold text-slate-600 dark:text-slate-300">{t("col.district")}</th>
+                  <th className="px-3 py-2.5 text-left font-semibold text-slate-600 dark:text-slate-300">{t("proj.name")}</th>
+                  <th className="px-3 py-2.5 text-right font-semibold text-slate-600 dark:text-slate-300">{t("proj.area")}</th>
+                  <th className="px-3 py-2.5 text-right font-semibold text-slate-600 dark:text-slate-300">{t("col.actions")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {data.projects.length === 0 ? (
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-400">{t("common.noData")}</td></tr>
+                ) : (
+                  data.projects.map((p, i) => (
+                    <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <td className="px-3 py-2 text-slate-400">{i + 1}</td>
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{tv(p.region) || "—"}</td>
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{tv(p.district) || "—"}</td>
+                      <td className="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">{p.name}</td>
+                      <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{fa(p.actualArea)}</td>
+                      <td className="px-3 py-2 text-right">
+                        <Link
+                          href={`/projects/${p.id}/stats`}
+                          className="rounded bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-700"
+                        >
+                          {t("common.view")}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
         /* Asoslar bo'yicha tahlil */

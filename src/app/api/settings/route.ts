@@ -3,8 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, isResponse } from "@/lib/current-user";
 import {
   STATS_VISIBILITY_KEY,
-  parseStatsVisibility,
-  sanitizeStatsVisibility,
+  parseStatsSettings,
+  sanitizeStatsSettings,
 } from "@/lib/settings";
 
 export const runtime = "nodejs";
@@ -15,9 +15,7 @@ export async function GET() {
   const row = await prisma.setting.findUnique({
     where: { key: STATS_VISIBILITY_KEY },
   });
-  return NextResponse.json({
-    statsVisibility: parseStatsVisibility(row?.value),
-  });
+  return NextResponse.json({ settings: parseStatsSettings(row?.value) });
 }
 
 // Sozlamalarni yangilash (faqat ADMIN)
@@ -30,10 +28,10 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Ma'lumotlar noto'g'ri" }, { status: 400 });
   }
 
-  const vis = sanitizeStatsVisibility(
-    (body as { statsVisibility?: Record<string, unknown> }).statsVisibility ?? {}
+  const settings = sanitizeStatsSettings(
+    (body as { settings?: unknown }).settings ?? body
   );
-  const value = JSON.stringify(vis);
+  const value = JSON.stringify(settings);
 
   await prisma.setting.upsert({
     where: { key: STATS_VISIBILITY_KEY },
@@ -41,5 +39,5 @@ export async function PATCH(req: Request) {
     update: { value },
   });
 
-  return NextResponse.json({ statsVisibility: vis });
+  return NextResponse.json({ settings });
 }
