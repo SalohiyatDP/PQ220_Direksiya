@@ -12,14 +12,6 @@ export const LAND_CATEGORIES = [
   "Zaxira yerlar",
 ] as const;
 
-// Yer turlari (maydoni gektarda kiritiladi). Bularning yig'indisi = amaldagi jami maydon.
-export const LAND_TYPES = [
-  { key: "areaEkin", label: "Ekin yeri" },
-  { key: "areaDaraxtzor", label: "Ko'p yillik daraxtzorlar" },
-  { key: "areaYaylov", label: "Yaylov" },
-  { key: "areaBoshqa", label: "Boshqa yerlar" },
-] as const;
-
 // Viloyatlar (O'zbekiston Respublikasi)
 export const REGIONS = [
   "Namangan",
@@ -164,10 +156,6 @@ export type DecisionType =
   | "CATEGORY_CHANGE"
   | "ALLOC543";
 
-export function decisionTypeLabel(value: string): string {
-  return DECISION_TYPES.find((d) => d.value === value)?.label ?? value;
-}
-
 /* ---------------------------- Hujjat turlari (uchastka) ---------------------------- */
 
 export const DOC_TYPES = [
@@ -176,10 +164,6 @@ export const DOC_TYPES = [
   { value: "CATEGORY_CHANGE", label: "Toifa o'zgartirish hujjati" },
   { value: "OTHER", label: "Boshqa hujjatlar" },
 ] as const;
-
-export function docTypeLabel(value: string): string {
-  return DOC_TYPES.find((d) => d.value === value)?.label ?? "Boshqa hujjatlar";
-}
 
 /* ---------------------------------- Rollar ---------------------------------- */
 
@@ -206,6 +190,3 @@ export const ALLOWED_MIME_TYPES: Record<string, string> = {
 export const ALLOWED_EXTENSIONS = [".pdf", ".xls", ".xlsx", ".doc", ".docx"];
 
 export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024; // 20 MB
-
-// Brauzerda ko'rsatish mumkin bo'lgan (inline) turlar
-export const INLINE_VIEWABLE_MIME = ["application/pdf"];

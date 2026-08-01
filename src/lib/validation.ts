@@ -20,13 +20,6 @@ const numOrNull = z.preprocess(
   z.number().nonnegative("Manfiy bo'lishi mumkin emas").nullable()
 );
 
-// Sana (YYYY-MM-DD satri) yoki null -> Date | null
-const dateOrNull = z.preprocess((v) => {
-  if (v === "" || v === null || v === undefined) return null;
-  const d = new Date(String(v));
-  return isNaN(d.getTime()) ? null : d;
-}, z.date().nullable());
-
 // Butun son (ID) yoki null
 const intOrNull = z.preprocess((v) => {
   if (v === "" || v === null || v === undefined || v === "0") return null;
@@ -84,10 +77,6 @@ export const plotSchema = z.object({
   categoryChangeNote: strOrNull,
   categoryChangeDecisionId: intOrNull,
   ccArea: numOrNull,
-  ccEkin: numOrNull,
-  ccDaraxtzor: numOrNull,
-  ccYaylov: numOrNull,
-  ccBoshqa: numOrNull,
   // 543 jarayoni
   alloc543Status: strOrNull,
   alloc543DecisionId: intOrNull,
