@@ -4,17 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui";
+import { useLang } from "@/components/Providers";
 
 export function PlotActions({ id }: { id: number }) {
   const router = useRouter();
+  const { t } = useLang();
   const [deleting, setDeleting] = useState(false);
 
   async function onDelete() {
-    if (
-      !confirm(
-        "Ushbu yer uchastkasi va unga biriktirilgan barcha hujjatlar o'chiriladi. Davom etilsinmi?"
-      )
-    ) {
+    if (!confirm(t("common.delete") + "?")) {
       return;
     }
     setDeleting(true);
@@ -38,12 +36,12 @@ export function PlotActions({ id }: { id: number }) {
     <div className="flex items-center gap-2">
       <Link
         href="/plots"
-        className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
       >
-        Jadvalda tahrirlash
+        {t("detail.editInGrid")}
       </Link>
       <Button variant="danger" onClick={onDelete} disabled={deleting}>
-        {deleting ? "O'chirilmoqda..." : "O'chirish"}
+        {deleting ? t("common.saving") : t("common.delete")}
       </Button>
     </div>
   );

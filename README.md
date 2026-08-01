@@ -27,7 +27,9 @@ doimiy foydalanish huquqida biriktiriladigan yer uchastkalarini hisobga olish uc
 - **Foydalanuvchi rollari:**
   - **Hisobot yurituvchi (admin)** — barcha ma'lumotlarni kiritadi va boshqaradi
   - **Ko'ruvchi (viewer)** — faqat statistik ma'lumotlarni ko'radi
-- Butun interfeys **o'zbek tilida**
+- **Interfeys tili tanlanadi:** o'zbek (lotin), o'zbek (kiril), rus, ingliz
+- **Tungi va kunduzgi rejim** (dark/light) — o'ng yuqoridagi tugma orqali
+- Zamonaviy interaktiv **statistika** paneli (doiraviy grafiklar, jonli ko'rsatkichlar)
 
 ---
 

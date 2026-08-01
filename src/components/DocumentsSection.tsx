@@ -3,8 +3,9 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card, CardHeader, Field, Input, Select } from "@/components/ui";
-import { DOC_TYPES, docTypeLabel } from "@/lib/constants";
+import { DOC_TYPES } from "@/lib/constants";
 import { formatDate, formatFileSize } from "@/lib/utils";
+import { useLang } from "@/components/Providers";
 
 export interface DocItem {
   id: number;
@@ -26,6 +27,7 @@ export function DocumentsSection({
   documents: DocItem[];
 }) {
   const router = useRouter();
+  const { t, tv } = useLang();
   const formRef = useRef<HTMLFormElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function DocumentsSection({
     );
     const file = fileInput?.files?.[0];
     if (!file) {
-      setError("Fayl tanlang");
+      setError(t("doc.fileLabel"));
       return;
     }
 
@@ -59,10 +61,9 @@ export function DocumentsSection({
       const res = await fetch("/api/documents", { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Yuklashda xatolik");
+        setError(data.error || t("doc.upload"));
         return;
       }
-      // Formani tozalash
       setDocType("OTHER");
       setTitle("");
       setNumber("");
@@ -70,95 +71,81 @@ export function DocumentsSection({
       if (fileInput) fileInput.value = "";
       router.refresh();
     } catch {
-      setError("Serverga ulanishda xatolik");
+      setError("Server error");
     } finally {
       setUploading(false);
     }
   }
 
   async function onDelete(id: number) {
-    if (!confirm("Hujjat o'chirilsinmi?")) return;
+    if (!confirm(t("common.delete") + "?")) return;
     try {
       const res = await fetch(`/api/documents/${id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        alert(data.error || "O'chirishda xatolik");
+        alert(data.error || t("common.delete"));
         return;
       }
       router.refresh();
     } catch {
-      alert("Serverga ulanishda xatolik");
+      alert("Server error");
     }
   }
 
   return (
     <Card>
-      <CardHeader title={`Hujjatlar (${documents.length})`} />
+      <CardHeader title={`${t("doc.count")} (${documents.length})`} />
 
-      {/* Yuklash formasi */}
       <form
         ref={formRef}
         onSubmit={onUpload}
-        className="border-b border-slate-100 bg-slate-50 p-4"
+        className="border-b border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/40"
       >
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <Field label="Hujjat turi">
+          <Field label={t("dec.type")}>
             <Select value={docType} onChange={(e) => setDocType(e.target.value)}>
               {DOC_TYPES.map((d) => (
                 <option key={d.value} value={d.value}>
-                  {d.label}
+                  {tv(d.label)}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Hujjat nomi">
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ixtiyoriy"
-            />
+          <Field label={t("doc.title")}>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field label="Raqami">
-            <Input
-              value={number}
-              onChange={(e) => setNumber(e.target.value)}
-              placeholder="Hujjat raqami"
-            />
+          <Field label={t("dec.number")}>
+            <Input value={number} onChange={(e) => setNumber(e.target.value)} />
           </Field>
-          <Field label="Sanasi">
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+          <Field label={t("dec.date")}>
+            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
           <div className="md:col-span-3">
-            <Field label="Fayl (PDF, Excel, Word)">
+            <Field label={t("doc.fileLabel")}>
               <input
                 type="file"
                 accept=".pdf,.xls,.xlsx,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700"
+                className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700 dark:text-slate-300"
               />
             </Field>
           </div>
           <div className="flex items-end">
             <Button type="submit" disabled={uploading} className="w-full">
-              {uploading ? "Yuklanmoqda..." : "Yuklash"}
+              {uploading ? t("doc.uploading") : t("doc.upload")}
             </Button>
           </div>
         </div>
         {error ? (
-          <div className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
             {error}
           </div>
         ) : null}
       </form>
 
-      {/* Hujjatlar ro'yxati */}
-      <div className="divide-y divide-slate-100">
+      <div className="divide-y divide-slate-100 dark:divide-slate-800">
         {documents.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-slate-400">
-            Hali hujjat yuklanmagan
+            {t("common.noData")}
           </div>
         ) : (
           documents.map((d) => (
@@ -168,16 +155,16 @@ export function DocumentsSection({
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                    {docTypeLabel(d.docType)}
+                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {tv(DOC_TYPES.find((x) => x.value === d.docType)?.label || d.docType)}
                   </span>
-                  <span className="truncate font-medium text-slate-800">
+                  <span className="truncate font-medium text-slate-800 dark:text-slate-100">
                     {d.title || d.originalName}
                   </span>
                 </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  {d.number ? `Raqam: ${d.number}` : "Raqam: —"} ·{" "}
-                  {d.date ? `Sana: ${formatDate(d.date)}` : "Sana: —"} ·{" "}
+                <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {d.number ? `${t("dec.number")}: ${d.number}` : ""} ·{" "}
+                  {d.date ? `${t("dec.date")}: ${formatDate(d.date)}` : ""} ·{" "}
                   {formatFileSize(d.size)}
                 </div>
               </div>
@@ -187,22 +174,22 @@ export function DocumentsSection({
                     href={`/api/documents/${d.id}?view=1`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-md border border-brand-200 bg-white px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50"
+                    className="rounded-md border border-brand-200 bg-white px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50 dark:border-brand-800 dark:bg-slate-800 dark:text-brand-300"
                   >
-                    Ko'rish
+                    {t("common.view")}
                   </a>
                 ) : null}
                 <a
                   href={`/api/documents/${d.id}`}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
-                  Yuklab olish
+                  {t("common.download")}
                 </a>
                 <button
                   onClick={() => onDelete(d.id)}
-                  className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
+                  className="rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-slate-800 dark:hover:bg-red-900/30"
                 >
-                  O'chirish
+                  {t("common.delete")}
                 </button>
               </div>
             </div>
