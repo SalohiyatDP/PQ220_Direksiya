@@ -190,6 +190,8 @@ const th =
   "border border-slate-300 bg-slate-100 px-2 py-2 text-xs font-semibold text-slate-600 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
 const doneCls = " bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300";
 const offCls = " bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600";
+// Guruhlar orasidagi qalin ajratuvchi chiziq
+const bl = " border-l-4 border-l-slate-400 dark:border-l-slate-500";
 
 function DecisionSelect({
   value,
@@ -600,16 +602,16 @@ export function PlotsGrid({
               <th className={`${th} min-w-[190px]`} rowSpan={2}>{t("plots.objectName")}</th>
               <th className={`${th} min-w-[150px]`} rowSpan={2}>{t("col.user")}</th>
               <th className={`${th} min-w-[150px]`} rowSpan={2}>{t("col.category")}</th>
-              <th className={th} rowSpan={2}>{t("plots.decreeArea")}</th>
+              <th className={`${th}${bl}`} rowSpan={2}>{t("plots.decreeArea")}</th>
               <th className={`${th} bg-slate-200 dark:bg-slate-700`} rowSpan={2}>{t("col.actualTotal")}</th>
               <th className={th} colSpan={4}>{t("plots.g.landTypes")}</th>
               <th className={`${th} bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200`} rowSpan={2}>{t("col.diff")} ({t("unit.ha")})</th>
-              <th className={`${th} bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200`} colSpan={4}>{t("plots.g.preReserve")}</th>
-              <th className={`${th} bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200`} colSpan={6}>{t("plots.g.reserve")}</th>
-              <th className={`${th} bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200`} colSpan={6}>{t("plots.g.allocation")}</th>
-              <th className={`${th} bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200`} colSpan={3}>{t("plots.g.category")}</th>
-              <th className={`${th} bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200`} colSpan={2}>{t("plots.g.alloc543")}</th>
-              <th className={`${th} min-w-[140px]`} rowSpan={2}>{t("col.note")}</th>
+              <th className={`${th} bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200${bl}`} colSpan={4}>{t("plots.g.preReserve")}</th>
+              <th className={`${th} bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200${bl}`} colSpan={6}>{t("plots.g.reserve")}</th>
+              <th className={`${th} bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200${bl}`} colSpan={6}>{t("plots.g.allocation")}</th>
+              <th className={`${th} bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200${bl}`} colSpan={3}>{t("plots.g.category")}</th>
+              <th className={`${th} bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200${bl}`} colSpan={2}>{t("plots.g.alloc543")}</th>
+              <th className={`${th} min-w-[140px]${bl}`} rowSpan={2}>{t("col.note")}</th>
               <th className={`${th} min-w-[150px]`} rowSpan={2}>{t("col.actions")}</th>
             </tr>
             <tr>
@@ -617,30 +619,30 @@ export function PlotsGrid({
               <th className={th}>{gDar}</th>
               <th className={th}>{gYay}</th>
               <th className={th}>{gBosh}</th>
-              <th className={`${th} bg-indigo-50 dark:bg-indigo-950`}>{gEkin}</th>
+              <th className={`${th} bg-indigo-50 dark:bg-indigo-950${bl}`}>{gEkin}</th>
               <th className={`${th} bg-indigo-50 dark:bg-indigo-950`}>{gDar}</th>
               <th className={`${th} bg-indigo-50 dark:bg-indigo-950`}>{gYay}</th>
               <th className={`${th} bg-indigo-50 dark:bg-indigo-950`}>{gBosh}</th>
               {/* zaxira: yer turlari -> qarori -> holati */}
-              <th className={`${th} bg-sky-50 dark:bg-sky-950`}>{gEkin}</th>
+              <th className={`${th} bg-sky-50 dark:bg-sky-950${bl}`}>{gEkin}</th>
               <th className={`${th} bg-sky-50 dark:bg-sky-950`}>{gDar}</th>
               <th className={`${th} bg-sky-50 dark:bg-sky-950`}>{gYay}</th>
               <th className={`${th} bg-sky-50 dark:bg-sky-950`}>{gBosh}</th>
               <th className={`${th} bg-sky-50 dark:bg-sky-950 min-w-[150px]`}>{t("col.decision")}</th>
               <th className={`${th} bg-sky-50 dark:bg-sky-950 min-w-[180px]`}>{t("col.status")}</th>
               {/* ajratish */}
-              <th className={`${th} bg-teal-50 dark:bg-teal-950`}>{gEkin}</th>
+              <th className={`${th} bg-teal-50 dark:bg-teal-950${bl}`}>{gEkin}</th>
               <th className={`${th} bg-teal-50 dark:bg-teal-950`}>{gDar}</th>
               <th className={`${th} bg-teal-50 dark:bg-teal-950`}>{gYay}</th>
               <th className={`${th} bg-teal-50 dark:bg-teal-950`}>{gBosh}</th>
               <th className={`${th} bg-teal-50 dark:bg-teal-950 min-w-[150px]`}>{t("col.decision")}</th>
               <th className={`${th} bg-teal-50 dark:bg-teal-950 min-w-[200px]`}>{t("col.status")}</th>
               {/* toifa: talabi -> yer maydoni -> qarori */}
-              <th className={`${th} bg-purple-50 dark:bg-purple-950 min-w-[180px]`}>{t("col.requirement")}</th>
+              <th className={`${th} bg-purple-50 dark:bg-purple-950 min-w-[180px]${bl}`}>{t("col.requirement")}</th>
               <th className={`${th} bg-purple-50 dark:bg-purple-950`}>{t("col.area")}</th>
               <th className={`${th} bg-purple-50 dark:bg-purple-950 min-w-[150px]`}>{t("col.decision")}</th>
               {/* 543 */}
-              <th className={`${th} bg-orange-50 dark:bg-orange-950 min-w-[140px]`}>{t("col.status")}</th>
+              <th className={`${th} bg-orange-50 dark:bg-orange-950 min-w-[140px]${bl}`}>{t("col.status")}</th>
               <th className={`${th} bg-orange-50 dark:bg-orange-950 min-w-[150px]`}>{t("col.decision")}</th>
             </tr>
           </thead>
@@ -669,11 +671,12 @@ export function PlotsGrid({
                   field: keyof GridRow,
                   done = false,
                   off = false,
-                  tint = ""
+                  tint = "",
+                  edge = false
                 ) => {
                   const cls = done ? doneCls : off ? offCls : tint;
                   return (
-                    <td className={`${td} min-w-[84px]${cls}`}>
+                    <td className={`${td} min-w-[84px]${cls}${edge ? bl : ""}`}>
                       <input
                         type="number"
                         step="0.0001"
@@ -734,7 +737,7 @@ export function PlotsGrid({
                         {LAND_CATEGORIES.map((c) => (<option key={c} value={c}>{tv(c)}</option>))}
                       </select>
                     </td>
-                    <td className={`${td} min-w-[92px]`}>
+                    <td className={`${td} min-w-[92px]${bl}`}>
                       <input type="number" step="0.0001" className={`${cellInput} text-right`}
                         value={r.areaDecree ?? ""} onChange={(e) => setNum(r.id, "areaDecree", e.target.value)} />
                     </td>
@@ -744,11 +747,11 @@ export function PlotsGrid({
                     {roCell(a.y)}
                     {roCell(a.b)}
                     <td className={`${td} min-w-[90px] px-2 text-right font-medium ${farq !== 0 ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300" : "text-slate-500 dark:text-slate-400"}`}>{num(farq)}</td>
-                    {areaCell("preEkin", false, false, " bg-indigo-50 dark:bg-indigo-950/30")}
+                    {areaCell("preEkin", false, false, " bg-indigo-50 dark:bg-indigo-950/30", true)}
                     {areaCell("preDaraxtzor", false, false, " bg-indigo-50 dark:bg-indigo-950/30")}
                     {areaCell("preYaylov", false, false, " bg-indigo-50 dark:bg-indigo-950/30")}
                     {areaCell("preBoshqa", false, false, " bg-indigo-50 dark:bg-indigo-950/30")}
-                    {areaCell("reserveEkin", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30")}
+                    {areaCell("reserveEkin", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30", true)}
                     {areaCell("reserveDaraxtzor", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30")}
                     {areaCell("reserveYaylov", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30")}
                     {areaCell("reserveBoshqa", resDone, resOff, " bg-sky-50 dark:bg-sky-950/30")}
@@ -762,7 +765,7 @@ export function PlotsGrid({
                         {RESERVE_STATUSES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
                       </select>
                     </td>
-                    {areaCell("allocEkin", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30")}
+                    {areaCell("allocEkin", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30", true)}
                     {areaCell("allocDaraxtzor", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30")}
                     {areaCell("allocYaylov", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30")}
                     {areaCell("allocBoshqa", allocDone, allocOff, " bg-teal-50 dark:bg-teal-950/30")}
@@ -777,7 +780,7 @@ export function PlotsGrid({
                       </select>
                     </td>
                     {/* Toifa: talabi -> yer maydoni -> qarori */}
-                    <td className={`${td}${ccDone ? doneCls : ""}`}>
+                    <td className={`${td}${ccDone ? doneCls : ""}${bl}`}>
                       <select className={`${cellSelect}${ccDone ? doneCls : ""}`} value={r.categoryChangeStatus}
                         onChange={(e) => setField(r.id, "categoryChangeStatus", e.target.value)}>
                         <option value="">—</option>
@@ -799,7 +802,7 @@ export function PlotsGrid({
                         onChange={(v) => setId(r.id, "categoryChangeDecisionId", v)} />
                     </td>
                     {/* 543 */}
-                    <td className={`${td}${a543Done ? doneCls : ""}`}>
+                    <td className={`${td}${a543Done ? doneCls : ""}${bl}`}>
                       <select className={`${cellSelect}${a543Done ? doneCls : ""}`} value={r.alloc543Status}
                         onChange={(e) => setField(r.id, "alloc543Status", e.target.value)}>
                         <option value="">—</option>
@@ -810,7 +813,7 @@ export function PlotsGrid({
                       <DecisionSelect value={r.alloc543DecisionId} options={decByType.ALLOC543} done={a543Done} placeholder={decPh}
                         onChange={(v) => setId(r.id, "alloc543DecisionId", v)} />
                     </td>
-                    <td className={td}>
+                    <td className={`${td}${bl}`}>
                       <input className={cellInput} value={r.note}
                         onChange={(e) => setField(r.id, "note", e.target.value)} />
                     </td>
@@ -841,23 +844,23 @@ export function PlotsGrid({
             <tfoot>
               <tr className="bg-slate-100 font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-100">
                 <td className={`${td} px-2 text-center`} colSpan={7}>{t("plots.jami")}</td>
-                <td className={`${td} px-2 text-right`}>{num(totals.areaDecree)}</td>
+                <td className={`${td} px-2 text-right${bl}`}>{num(totals.areaDecree)}</td>
                 <td className={`${td} bg-slate-200 px-2 text-right dark:bg-slate-700`}>{num(totals.total)}</td>
                 <td className={`${td} px-2 text-right`}>{num(totals.aEkin)}</td>
                 <td className={`${td} px-2 text-right`}>{num(totals.aDar)}</td>
                 <td className={`${td} px-2 text-right`}>{num(totals.aYay)}</td>
                 <td className={`${td} px-2 text-right`}>{num(totals.aBosh)}</td>
                 <td className={`${td} bg-amber-100 px-2 text-right text-amber-800 dark:bg-amber-900 dark:text-amber-200`}>{num(farqTotal)}</td>
-                <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950`}>{num(totals.preEkin)}</td>
+                <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950${bl}`}>{num(totals.preEkin)}</td>
                 <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950`}>{num(totals.preDar)}</td>
                 <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950`}>{num(totals.preYay)}</td>
                 <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950`}>{num(totals.preBosh)}</td>
-                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950`}>{num(totals.rEkin)}</td>
+                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950${bl}`}>{num(totals.rEkin)}</td>
                 <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950`}>{num(totals.rDar)}</td>
                 <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950`}>{num(totals.rYay)}</td>
                 <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950`}>{num(totals.rBosh)}</td>
                 <td className={td} colSpan={2}></td>
-                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950`}>{num(totals.alEkin)}</td>
+                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950${bl}`}>{num(totals.alEkin)}</td>
                 <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950`}>{num(totals.alDar)}</td>
                 <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950`}>{num(totals.alYay)}</td>
                 <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950`}>{num(totals.alBosh)}</td>
