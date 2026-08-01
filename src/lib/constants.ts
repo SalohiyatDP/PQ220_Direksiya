@@ -134,6 +134,21 @@ export function statusKind(
   return "progress";
 }
 
+/* ------------------------- Loyiha (master reja / auksion) ------------------------- */
+
+export const MASTER_PLAN_STATUSES = [
+  "Ishlanmagan",
+  "Jarayonda",
+  "Ishlab chiqilgan",
+] as const;
+export const DEFAULT_MASTER_PLAN = "Ishlanmagan";
+
+export const AUCTION_STATUSES = [
+  "Qo'yilmagan",
+  "Auksionda",
+  "G'olib aniqlangan",
+] as const;
+
 /* ------------------------------- Qaror turlari ------------------------------- */
 
 export const DECISION_TYPES = [

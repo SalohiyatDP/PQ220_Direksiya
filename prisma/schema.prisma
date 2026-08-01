@@ -175,3 +175,46 @@ model Document {
 
   @@index([landPlotId])
 }
+
+
+
+// Loyiha (turizm loyihalari)
+model Project {
+  id Int @id @default(autoincrement())
+
+  region   String?
+  district String?
+  name     String // loyiha nomi
+
+  actualArea Float? // amaldagi maydoni (ga)
+
+  // Master reja holati: Ishlanmagan | Jarayonda | Ishlab chiqilgan
+  masterPlan String @default("Ishlanmagan")
+
+  note String?
+
+  lots Lot[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Loyiha loti (auksion birligi)
+model Lot {
+  id Int @id @default(autoincrement())
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int
+
+  number String? // lot raqami
+  area   Float?
+  note   String?
+
+  // Auksion holati: Qo'yilmagan | Auksionda | G'olib aniqlangan
+  auctionStatus String @default("Qo'yilmagan")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+}
