@@ -413,7 +413,7 @@ export function StatsView({ data }: { data: StatsData }) {
                           <td className="px-3 py-2" colSpan={2}>{t("plots.jami")} ({g.district})</td>
                           <td className="px-3 py-2 text-right">{formatArea(g.decree)}</td>
                           <td className="px-3 py-2 text-right">{formatArea(g.actual)}</td>
-                          <td className="px-3 py-2 text-right">{formatArea(g.decree - g.actual)}</td>
+                          <td className="px-3 py-2 text-right">{formatArea(g.actual - g.decree)}</td>
                           <td className="px-3 py-2" colSpan={2}></td>
                         </tr>
                       </Fragment>

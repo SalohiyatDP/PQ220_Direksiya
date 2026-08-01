@@ -167,7 +167,7 @@ export default async function DashboardPage() {
         landUser: p.landUser,
         decree: p.areaDecree ?? 0,
         actual,
-        farq: (p.areaDecree ?? 0) - actual,
+        farq: actual - (p.areaDecree ?? 0),
         reserveStatus: p.reserveStatus,
         allocationStatus: p.allocationStatus,
       };
@@ -199,7 +199,7 @@ export default async function DashboardPage() {
     totalObjects: list.length,
     decreeSum,
     actualSum,
-    farqSum: decreeSum - actualSum,
+    farqSum: actualSum - decreeSum,
     decisionCount,
     docCount,
     processes: processes(list),

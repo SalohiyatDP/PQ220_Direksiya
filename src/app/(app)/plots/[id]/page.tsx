@@ -169,7 +169,7 @@ export default async function PlotDetailPage({
               {formatArea(total)}
             </dd>
           </div>
-          <Row label={t("col.diff")} value={formatArea((plot.areaDecree ?? 0) - total)} />
+          <Row label={t("col.diff")} value={formatArea(total - (plot.areaDecree ?? 0))} />
           <Row
             label={t("plots.g.preReserve")}
             value={<Break e={plot.preEkin} d={plot.preDaraxtzor} y={plot.preYaylov} b={plot.preBoshqa} />}
