@@ -258,7 +258,7 @@ export function StatsView({ data }: { data: StatsData }) {
     )}</th><th class="r">${esc(t("common.pieces"))}</th><th class="r">ga</th></tr>${data.districts
       .map(
         (d) =>
-          `<tr><td>${esc(d.district)}</td><td class="r">${d.count}</td><td class="r">${esc(
+          `<tr><td>${esc(`${d.region ? d.region + " " : ""}${d.district}`)}</td><td class="r">${d.count}</td><td class="r">${esc(
             formatArea(d.area)
           )}</td></tr>`
       )
@@ -363,7 +363,7 @@ export function StatsView({ data }: { data: StatsData }) {
               ) : null}
             </Panel>
             <Panel title={t("stats.byDistrict")}>
-              <HBarList items={data.districts.map((x) => ({ label: x.district, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${formatArea(x.area)}` }))} />
+              <HBarList items={data.districts.map((x) => ({ label: `${x.region ? x.region + " " : ""}${x.district}`, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${formatArea(x.area)}` }))} />
             </Panel>
           </div>
 
