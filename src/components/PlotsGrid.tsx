@@ -31,11 +31,17 @@ export interface DecisionOption {
   label: string;
 }
 
+export interface BasisOption {
+  id: number;
+  name: string;
+}
+
 export interface GridRow {
   id: number;
   isNew?: boolean;
   dirty?: boolean;
   saving?: boolean;
+  basisId: number | null;
   region: string;
   district: string;
   projectName: string;
@@ -76,6 +82,7 @@ function blankRow(): GridRow {
     id: -(Date.now() * 1000 + Math.floor(Math.random() * 1000)),
     isNew: true,
     dirty: false,
+    basisId: null,
     region: DEFAULT_REGION,
     district: "",
     projectName: "",
@@ -191,9 +198,11 @@ function DecisionSelect({
 export function PlotsGrid({
   initialRows,
   decisions,
+  bases,
 }: {
   initialRows: GridRow[];
   decisions: DecisionOption[];
+  bases: BasisOption[];
 }) {
   const { t, tv } = useLang();
   const [rows, setRows] = useState<GridRow[]>(initialRows);
@@ -214,6 +223,8 @@ export function PlotsGrid({
 
   const decLabel = (id: number | null) =>
     id == null ? "" : decisions.find((d) => d.id === id)?.label ?? `#${id}`;
+  const basisName = (id: number | null) =>
+    id == null ? "" : bases.find((b) => b.id === id)?.name ?? `#${id}`;
 
   function update(id: number, patch: Partial<GridRow>) {
     setRows((rs) =>
@@ -397,6 +408,7 @@ export function PlotsGrid({
     const a5 = t("plots.g.alloc543");
     const headers = [
       t("col.number"),
+      t("col.basis"),
       t("col.region"),
       t("col.district"),
       t("col.object"),
@@ -438,6 +450,7 @@ export function PlotsGrid({
       const at = (a.e ?? 0) + (a.d ?? 0) + (a.y ?? 0) + (a.b ?? 0);
       return [
         i + 1,
+        basisName(r.basisId),
         r.region,
         r.district,
         r.projectName,
@@ -551,6 +564,7 @@ export function PlotsGrid({
           <thead className="sticky top-0 z-10">
             <tr>
               <th className={th} rowSpan={2}>{t("col.number")}</th>
+              <th className={`${th} min-w-[150px]`} rowSpan={2}>{t("col.basis")}</th>
               <th className={`${th} min-w-[110px]`} rowSpan={2}>{t("col.region")}</th>
               <th className={`${th} min-w-[130px]`} rowSpan={2}>{t("col.district")}</th>
               <th className={`${th} min-w-[190px]`} rowSpan={2}>{t("plots.objectName")}</th>
@@ -603,7 +617,7 @@ export function PlotsGrid({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={36} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={37} className="px-4 py-10 text-center text-slate-400">
                   {t("common.noData")}
                 </td>
               </tr>
@@ -649,6 +663,13 @@ export function PlotsGrid({
                     }
                   >
                     <td className={`${td} px-2 text-center text-slate-400`}>{i + 1}</td>
+                    <td className={td}>
+                      <select className={cellSelect} value={r.basisId == null ? "" : String(r.basisId)}
+                        onChange={(e) => setId(r.id, "basisId", e.target.value)}>
+                        <option value="">—</option>
+                        {bases.map((b) => (<option key={b.id} value={String(b.id)}>{b.name}</option>))}
+                      </select>
+                    </td>
                     <td className={td}>
                       <select className={cellSelect} value={r.region}
                         onChange={(e) => setField(r.id, "region", e.target.value)}>
@@ -781,7 +802,7 @@ export function PlotsGrid({
           {rows.length > 0 ? (
             <tfoot>
               <tr className="bg-slate-100 font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-100">
-                <td className={`${td} px-2 text-center`} colSpan={6}>{t("plots.jami")}</td>
+                <td className={`${td} px-2 text-center`} colSpan={7}>{t("plots.jami")}</td>
                 <td className={`${td} px-2 text-right`}>{num(totals.areaDecree)}</td>
                 <td className={`${td} bg-slate-200 px-2 text-right dark:bg-slate-700`}>{num(totals.total)}</td>
                 <td className={`${td} px-2 text-right`}>{num(totals.aEkin)}</td>

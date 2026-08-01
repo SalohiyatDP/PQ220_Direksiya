@@ -149,14 +149,9 @@ export function DecisionsManager({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-800 dark:text-white">
-          {t("dec.title")}
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          {t("dec.subtitle")}
-        </p>
-      </div>
+      <p className="text-sm text-slate-500 dark:text-slate-400">
+        {t("dec.subtitle")}
+      </p>
 
       <Card className="p-5">
         <h2 className="mb-4 text-base font-semibold text-slate-800 dark:text-slate-100">

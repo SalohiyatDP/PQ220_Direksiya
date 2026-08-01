@@ -48,6 +48,7 @@ export default async function PlotDetailPage({
   const plot = await prisma.landPlot.findUnique({
     where: { id: plotId },
     include: {
+      basis: true,
       documents: { orderBy: { createdAt: "desc" } },
       reserveDecision: true,
       allocationDecision: true,
@@ -143,6 +144,7 @@ export default async function PlotDetailPage({
       <Card>
         <CardHeader title={t("detail.basic")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
+          <Row label={t("col.basis")} value={plot.basis?.name || "—"} />
           <Row label={t("col.region")} value={plot.region || "—"} />
           <Row label={t("col.district")} value={plot.district || "—"} />
           <Row label={t("col.object")} value={plot.projectName} />

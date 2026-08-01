@@ -21,7 +21,7 @@ export function Nav({ user }: { user: SessionPayload }) {
   const links = [
     { href: "/", label: t("nav.statistics") },
     ...(isAdmin ? [{ href: "/plots", label: t("nav.plots") }] : []),
-    ...(isAdmin ? [{ href: "/decisions", label: t("nav.decisions") }] : []),
+    ...(isAdmin ? [{ href: "/decisions", label: t("nav.land") }] : []),
     ...(isAdmin ? [{ href: "/users", label: t("nav.users") }] : []),
   ];
 

@@ -77,3 +77,35 @@ export function printPdf(
   );
   w.document.close();
 }
+
+// Ixtiyoriy HTML hisobotni chop etish (statistika hisoboti uchun)
+export function printHtml(title: string, innerHtml: string) {
+  const w = window.open("", "_blank");
+  if (!w) {
+    alert("Iltimos, qalqib chiquvchi oynalarga ruxsat bering.");
+    return;
+  }
+  const style = `
+    @page { size: A4 portrait; margin: 12mm; }
+    * { font-family: Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-size: 11px; color: #111; }
+    h1 { font-size: 16px; margin: 0 0 4px; }
+    h2 { font-size: 13px; margin: 14px 0 6px; border-bottom: 1px solid #ccc; padding-bottom: 3px; }
+    .muted { color: #666; font-size: 10px; margin-bottom: 10px; }
+    .cards { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; min-width: 130px; }
+    .card .l { color: #666; font-size: 10px; }
+    .card .v { font-size: 16px; font-weight: 700; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
+    th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; }
+    th { background: #eef2ff; }
+    td.r, th.r { text-align: right; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  `;
+  w.document.write(
+    `<html><head><meta charset="utf-8"><title>${esc(
+      title
+    )}</title><style>${style}</style></head><body>${innerHtml}<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script></body></html>`
+  );
+  w.document.close();
+}

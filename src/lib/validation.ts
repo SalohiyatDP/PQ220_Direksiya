@@ -42,6 +42,7 @@ const statusWithDefault = (def: string) =>
   );
 
 export const plotSchema = z.object({
+  basisId: intOrNull,
   region: strOrNull,
   district: strOrNull,
   projectName: z
@@ -101,6 +102,12 @@ export const documentMetaSchema = z.object({
   title: strOrNull,
   number: strOrNull,
   date: strOrNull,
+});
+
+// Asos (Basis)
+export const basisSchema = z.object({
+  name: z.string().trim().min(1, "Asos nomini kiriting"),
+  note: strOrNull,
 });
 
 // Qaror metama'lumotlari (fayl alohida multipart orqali keladi)

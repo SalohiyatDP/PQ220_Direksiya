@@ -116,6 +116,24 @@ export function isCategoryChangeActive(status?: string | null): boolean {
   return !!status && status !== "" && status !== "Talab etilmaydi";
 }
 
+// Holat turi: none (kerak emas), todo (kiritish lozim/talab etiladi - qizil),
+// progress (kiritildi - sariq), done (chiqdi/o'zgartirildi/ajratildi - yashil)
+export function statusKind(
+  value?: string | null
+): "none" | "todo" | "progress" | "done" {
+  if (!value || value === "Talab etilmaydi") return "none";
+  if (
+    value === RESERVE_DONE ||
+    value === ALLOCATION_DONE ||
+    value === CATEGORY_CHANGE_DONE ||
+    value === ALLOC543_DONE
+  )
+    return "done";
+  if (value.includes("lozim") || value === "Talab etiladi") return "todo";
+  if (value.includes("kiritildi")) return "progress";
+  return "progress";
+}
+
 /* ------------------------------- Qaror turlari ------------------------------- */
 
 export const DECISION_TYPES = [

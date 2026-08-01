@@ -157,6 +157,22 @@ const uz: Dict = {
   "detail.processes": "Jarayonlar va qarorlar",
   "detail.editInGrid": "Jadvalda tahrirlash",
   "detail.documents": "Hujjatlar",
+
+  "nav.land": "Yer",
+  "land.decisions": "Qarorlar",
+  "land.bases": "Asoslar",
+  "basis.title": "Asoslar",
+  "basis.addTitle": "Yangi asos qo'shish",
+  "basis.name": "Asos nomi",
+  "basis.list": "Asoslar ro'yxati",
+  "col.basis": "Asos",
+  "stats.tabGeneral": "Umumiy",
+  "stats.tabBasis": "Asoslar bo'yicha",
+  "stats.exportPdf": "PDF (hisobot)",
+  "stats.ofWhich": "shundan",
+  "stats.ccToSubmit": "toifa o'zgartirishga kiritilishi lozim",
+  "stats.ccSubmitted": "toifa o'zgartirishga kiritilgan",
+  "stats.ccChanged": "toifasi o'zgargan",
 };
 
 const cyr: Dict = {
@@ -297,6 +313,22 @@ const cyr: Dict = {
   "detail.processes": "Жараёнлар ва қарорлар",
   "detail.editInGrid": "Жадвалда таҳрирлаш",
   "detail.documents": "Ҳужжатлар",
+
+  "nav.land": "Ер",
+  "land.decisions": "Қарорлар",
+  "land.bases": "Асослар",
+  "basis.title": "Асослар",
+  "basis.addTitle": "Янги асос қўшиш",
+  "basis.name": "Асос номи",
+  "basis.list": "Асослар рўйхати",
+  "col.basis": "Асос",
+  "stats.tabGeneral": "Умумий",
+  "stats.tabBasis": "Асослар бўйича",
+  "stats.exportPdf": "PDF (ҳисобот)",
+  "stats.ofWhich": "шундан",
+  "stats.ccToSubmit": "тоифа ўзгартиришга киритилиши лозим",
+  "stats.ccSubmitted": "тоифа ўзгартиришга киритилган",
+  "stats.ccChanged": "тоифаси ўзгарган",
 };
 
 const ru: Dict = {
@@ -437,6 +469,22 @@ const ru: Dict = {
   "detail.processes": "Процессы и решения",
   "detail.editInGrid": "Изменить в таблице",
   "detail.documents": "Документы",
+
+  "nav.land": "Земля",
+  "land.decisions": "Решения",
+  "land.bases": "Основания",
+  "basis.title": "Основания",
+  "basis.addTitle": "Добавить основание",
+  "basis.name": "Название основания",
+  "basis.list": "Список оснований",
+  "col.basis": "Основание",
+  "stats.tabGeneral": "Общее",
+  "stats.tabBasis": "По основаниям",
+  "stats.exportPdf": "PDF (отчёт)",
+  "stats.ofWhich": "в том числе",
+  "stats.ccToSubmit": "подлежит внесению на изменение категории",
+  "stats.ccSubmitted": "внесено на изменение категории",
+  "stats.ccChanged": "категория изменена",
 };
 
 const en: Dict = {
@@ -577,6 +625,22 @@ const en: Dict = {
   "detail.processes": "Processes and decisions",
   "detail.editInGrid": "Edit in table",
   "detail.documents": "Documents",
+
+  "nav.land": "Land",
+  "land.decisions": "Decisions",
+  "land.bases": "Bases",
+  "basis.title": "Bases",
+  "basis.addTitle": "Add a basis",
+  "basis.name": "Basis name",
+  "basis.list": "List of bases",
+  "col.basis": "Basis",
+  "stats.tabGeneral": "General",
+  "stats.tabBasis": "By basis",
+  "stats.exportPdf": "PDF (report)",
+  "stats.ofWhich": "of which",
+  "stats.ccToSubmit": "to be submitted for category change",
+  "stats.ccSubmitted": "submitted for category change",
+  "stats.ccChanged": "category changed",
 };
 
 const MESSAGES: Record<Locale, Dict> = { uz, cyr, ru, en };

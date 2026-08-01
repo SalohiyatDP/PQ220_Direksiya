@@ -6,16 +6,14 @@ import {
   ALLOCATION_STATUSES,
   CATEGORY_CHANGE_STATUSES,
   ALLOC543_STATUSES,
-  RESERVE_DONE,
-  ALLOCATION_DONE,
-  CATEGORY_CHANGE_DONE,
-  ALLOC543_DONE,
+  statusKind,
 } from "@/lib/constants";
-import { StatsView, type StatsData } from "@/components/StatsView";
+import { StatsView, type StatsData, type ProcessBlock } from "@/components/StatsView";
 
 export const dynamic = "force-dynamic";
 
 type PlotLite = {
+  basisId: number | null;
   region: string | null;
   district: string | null;
   projectName: string;
@@ -33,20 +31,8 @@ type PlotLite = {
   allocationStatus: string;
   categoryChangeStatus: string | null;
   alloc543Status: string | null;
+  ccArea: number | null;
 };
-
-const DONE_VALUES = new Set([
-  RESERVE_DONE,
-  ALLOCATION_DONE,
-  CATEGORY_CHANGE_DONE,
-  ALLOC543_DONE,
-]);
-
-function kindOf(value: string): "done" | "progress" | "none" {
-  if (DONE_VALUES.has(value)) return "done";
-  if (value === "Talab etilmaydi") return "none";
-  return "progress";
-}
 
 function buildRows(
   list: PlotLite[],
@@ -60,19 +46,29 @@ function buildRows(
         value: s,
         count: items.length,
         area: items.reduce((sum, p) => sum + plotTotalArea(p), 0),
-        kind: kindOf(s),
+        kind: statusKind(s),
       };
     })
     .filter((r) => r.count > 0);
 }
 
+function processes(list: PlotLite[]): ProcessBlock[] {
+  return [
+    { titleKey: "stats.reserveProcess", rows: buildRows(list, "reserveStatus", RESERVE_STATUSES) },
+    { titleKey: "stats.allocationProcess", rows: buildRows(list, "allocationStatus", ALLOCATION_STATUSES) },
+    { titleKey: "stats.categoryProcess", rows: buildRows(list, "categoryChangeStatus", CATEGORY_CHANGE_STATUSES) },
+    { titleKey: "stats.alloc543Process", rows: buildRows(list, "alloc543Status", ALLOC543_STATUSES) },
+  ];
+}
+
 export default async function DashboardPage() {
   await getCurrentUser();
 
-  const [plots, docCount, decisionCount] = await Promise.all([
+  const [plots, docCount, decisionCount, bases] = await Promise.all([
     prisma.landPlot.findMany({
       orderBy: [{ district: "asc" }, { projectName: "asc" }],
       select: {
+        basisId: true,
         region: true,
         district: true,
         projectName: true,
@@ -90,41 +86,48 @@ export default async function DashboardPage() {
         allocationStatus: true,
         categoryChangeStatus: true,
         alloc543Status: true,
+        ccArea: true,
       },
     }),
     prisma.document.count(),
     prisma.decision.count(),
+    prisma.basis.findMany({ orderBy: { name: "asc" } }),
   ]);
 
   const list = plots as PlotLite[];
   const decreeSum = list.reduce((s, p) => s + (p.areaDecree ?? 0), 0);
   const actualSum = list.reduce((s, p) => s + plotTotalArea(p), 0);
 
-  const landTypes = [
-    { key: "areaEkin", label: "Ekin yeri" },
-    { key: "areaDaraxtzor", label: "Ko'p yillik daraxtzorlar" },
-    { key: "areaYaylov", label: "Yaylov" },
-    { key: "areaBoshqa", label: "Boshqa yerlar" },
-  ].map((t) => ({
-    label: t.label,
-    area: list.reduce(
-      (s, p) => s + ((p[t.key as keyof PlotLite] as number | null) ?? 0),
-      0
-    ),
-  }));
+  const mkTypes = (keys: [string, string][]) =>
+    keys.map(([key, label]) => ({
+      label,
+      area: list.reduce(
+        (s, p) => s + ((p[key as keyof PlotLite] as number | null) ?? 0),
+        0
+      ),
+    }));
 
-  const preTypes = [
-    { key: "preEkin", label: "Ekin yeri" },
-    { key: "preDaraxtzor", label: "Ko'p yillik daraxtzorlar" },
-    { key: "preYaylov", label: "Yaylov" },
-    { key: "preBoshqa", label: "Boshqa yerlar" },
-  ].map((t) => ({
-    label: t.label,
-    area: list.reduce(
-      (s, p) => s + ((p[t.key as keyof PlotLite] as number | null) ?? 0),
-      0
-    ),
-  }));
+  const landTypes = mkTypes([
+    ["areaEkin", "Ekin yeri"],
+    ["areaDaraxtzor", "Ko'p yillik daraxtzorlar"],
+    ["areaYaylov", "Yaylov"],
+    ["areaBoshqa", "Boshqa yerlar"],
+  ]);
+  const preTypes = mkTypes([
+    ["preEkin", "Ekin yeri"],
+    ["preDaraxtzor", "Ko'p yillik daraxtzorlar"],
+    ["preYaylov", "Yaylov"],
+    ["preBoshqa", "Boshqa yerlar"],
+  ]);
+
+  // Toifa o'zgartirish maydonlari (izoh uchun)
+  const sumCc = (pred: (p: PlotLite) => boolean) =>
+    list.filter(pred).reduce((s, p) => s + (p.ccArea ?? 0), 0);
+  const ccBreakdown = {
+    toSubmit: sumCc((p) => p.categoryChangeStatus === "Toifa o'zgartirishga kiritish lozim"),
+    submitted: sumCc((p) => p.categoryChangeStatus === "Toifa o'zgartirishga kiritildi"),
+    changed: sumCc((p) => p.categoryChangeStatus === "Toifa o'zgartirildi"),
+  };
 
   const districtMap = new Map<string, PlotLite[]>();
   for (const p of list) {
@@ -163,6 +166,27 @@ export default async function DashboardPage() {
     }),
   }));
 
+  // Asoslar bo'yicha tahlil
+  const nameById = new Map(bases.map((b) => [b.id, b.name]));
+  const basisMap = new Map<string, PlotLite[]>();
+  for (const p of list) {
+    const key = p.basisId != null ? String(p.basisId) : "none";
+    if (!basisMap.has(key)) basisMap.set(key, []);
+    basisMap.get(key)!.push(p);
+  }
+  const basisGroups = Array.from(basisMap.entries())
+    .map(([key, items]) => ({
+      name:
+        key === "none"
+          ? "— Asos ko'rsatilmagan —"
+          : nameById.get(Number(key)) || `#${key}`,
+      totalObjects: items.length,
+      decreeSum: items.reduce((s, p) => s + (p.areaDecree ?? 0), 0),
+      actualSum: items.reduce((s, p) => s + plotTotalArea(p), 0),
+      processes: processes(items),
+    }))
+    .sort((a, b) => b.actualSum - a.actualSum);
+
   const data: StatsData = {
     totalObjects: list.length,
     decreeSum,
@@ -170,16 +194,13 @@ export default async function DashboardPage() {
     farqSum: decreeSum - actualSum,
     decisionCount,
     docCount,
-    processes: [
-      { titleKey: "stats.reserveProcess", rows: buildRows(list, "reserveStatus", RESERVE_STATUSES) },
-      { titleKey: "stats.allocationProcess", rows: buildRows(list, "allocationStatus", ALLOCATION_STATUSES) },
-      { titleKey: "stats.categoryProcess", rows: buildRows(list, "categoryChangeStatus", CATEGORY_CHANGE_STATUSES) },
-      { titleKey: "stats.alloc543Process", rows: buildRows(list, "alloc543Status", ALLOC543_STATUSES) },
-    ],
+    processes: processes(list),
     landTypes,
     preTypes,
+    ccBreakdown,
     districts,
     detail,
+    basisGroups,
   };
 
   return <StatsView data={data} />;

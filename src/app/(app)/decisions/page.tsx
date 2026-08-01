@@ -1,30 +1,38 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
-import { DecisionsManager, type DecisionRow } from "@/components/DecisionsManager";
+import { LandTabs } from "@/components/LandTabs";
+import type { DecisionRow } from "@/components/DecisionsManager";
+import type { BasisRow } from "@/components/BasisManager";
 
 export const dynamic = "force-dynamic";
 
-export default async function DecisionsPage() {
+export default async function LandPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role !== "ADMIN") redirect("/");
 
-  const decisions = await prisma.decision.findMany({
-    orderBy: [{ type: "asc" }, { date: "desc" }],
-    include: {
-      _count: {
-        select: {
-          reservePlots: true,
-          allocationPlots: true,
-          categoryChangePlots: true,
-          alloc543Plots: true,
+  const [decisions, bases] = await Promise.all([
+    prisma.decision.findMany({
+      orderBy: [{ type: "asc" }, { date: "desc" }],
+      include: {
+        _count: {
+          select: {
+            reservePlots: true,
+            allocationPlots: true,
+            categoryChangePlots: true,
+            alloc543Plots: true,
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.basis.findMany({
+      orderBy: { name: "asc" },
+      include: { _count: { select: { plots: true } } },
+    }),
+  ]);
 
-  const rows: DecisionRow[] = decisions.map((d) => ({
+  const decisionRows: DecisionRow[] = decisions.map((d) => ({
     id: d.id,
     type: d.type,
     number: d.number ?? "",
@@ -40,5 +48,12 @@ export default async function DecisionsPage() {
       d._count.alloc543Plots,
   }));
 
-  return <DecisionsManager initialRows={rows} />;
+  const basisRows: BasisRow[] = bases.map((b) => ({
+    id: b.id,
+    name: b.name,
+    note: b.note ?? "",
+    usage: b._count.plots,
+  }));
+
+  return <LandTabs decisions={decisionRows} bases={basisRows} />;
 }

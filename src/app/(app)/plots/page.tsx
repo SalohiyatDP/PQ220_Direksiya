@@ -5,6 +5,7 @@ import {
   PlotsGrid,
   type GridRow,
   type DecisionOption,
+  type BasisOption,
 } from "@/components/PlotsGrid";
 import { formatDate } from "@/lib/utils";
 import {
@@ -20,7 +21,7 @@ export default async function PlotsPage() {
   if (!user) redirect("/login");
   if (user.role !== "ADMIN") redirect("/");
 
-  const [plots, decisions] = await Promise.all([
+  const [plots, decisions, bases] = await Promise.all([
     prisma.landPlot.findMany({
       orderBy: { createdAt: "asc" },
       include: { _count: { select: { documents: true } } },
@@ -28,10 +29,12 @@ export default async function PlotsPage() {
     prisma.decision.findMany({
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     }),
+    prisma.basis.findMany({ orderBy: { name: "asc" } }),
   ]);
 
   const rows: GridRow[] = plots.map((p) => ({
     id: p.id,
+    basisId: p.basisId,
     region: p.region ?? DEFAULT_REGION,
     district: p.district ?? "",
     projectName: p.projectName,
@@ -73,5 +76,16 @@ export default async function PlotsPage() {
     return { id: d.id, type: d.type, label: `${numLabel}${dateLabel}` };
   });
 
-  return <PlotsGrid initialRows={rows} decisions={decisionOptions} />;
+  const basisOptions: BasisOption[] = bases.map((b) => ({
+    id: b.id,
+    name: b.name,
+  }));
+
+  return (
+    <PlotsGrid
+      initialRows={rows}
+      decisions={decisionOptions}
+      bases={basisOptions}
+    />
+  );
 }

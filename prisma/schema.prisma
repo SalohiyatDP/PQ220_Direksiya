@@ -51,9 +51,23 @@ model Decision {
   @@index([type])
 }
 
+// Asos (yer uchastkalari qaysi asos/hujjat asosida biriktirilgan)
+model Basis {
+  id        Int        @id @default(autoincrement())
+  name      String
+  note      String?
+  plots     LandPlot[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
 // Yer uchastkasi (hisob birligi)
 model LandPlot {
   id Int @id @default(autoincrement())
+
+  // Asos
+  basis   Basis? @relation(fields: [basisId], references: [id], onDelete: SetNull)
+  basisId Int?
 
   // Viloyat va tuman
   region   String?
@@ -129,6 +143,7 @@ model LandPlot {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([basisId])
   @@index([reserveDecisionId])
   @@index([allocationDecisionId])
   @@index([categoryChangeDecisionId])
