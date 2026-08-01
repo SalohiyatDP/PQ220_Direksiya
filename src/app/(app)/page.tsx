@@ -37,7 +37,8 @@ type PlotLite = {
 function buildRows(
   list: PlotLite[],
   field: keyof PlotLite,
-  statuses: readonly string[]
+  statuses: readonly string[],
+  areaFn: (p: PlotLite) => number
 ) {
   return statuses
     .map((s) => {
@@ -45,7 +46,7 @@ function buildRows(
       return {
         value: s,
         count: items.length,
-        area: items.reduce((sum, p) => sum + plotTotalArea(p), 0),
+        area: items.reduce((sum, p) => sum + areaFn(p), 0),
         kind: statusKind(s),
       };
     })
@@ -53,11 +54,15 @@ function buildRows(
 }
 
 function processes(list: PlotLite[]): ProcessBlock[] {
+  // Zaxira/ajratish/543 uchun uchastkaning amaldagi maydoni,
+  // toifa o'zgartirish uchun esa faqat toifa o'zgartirish maydoni (ccArea).
+  const totalArea = (p: PlotLite) => plotTotalArea(p);
+  const ccAreaFn = (p: PlotLite) => p.ccArea ?? 0;
   return [
-    { titleKey: "stats.reserveProcess", rows: buildRows(list, "reserveStatus", RESERVE_STATUSES) },
-    { titleKey: "stats.allocationProcess", rows: buildRows(list, "allocationStatus", ALLOCATION_STATUSES) },
-    { titleKey: "stats.categoryProcess", rows: buildRows(list, "categoryChangeStatus", CATEGORY_CHANGE_STATUSES) },
-    { titleKey: "stats.alloc543Process", rows: buildRows(list, "alloc543Status", ALLOC543_STATUSES) },
+    { titleKey: "stats.reserveProcess", rows: buildRows(list, "reserveStatus", RESERVE_STATUSES, totalArea) },
+    { titleKey: "stats.allocationProcess", rows: buildRows(list, "allocationStatus", ALLOCATION_STATUSES, totalArea) },
+    { titleKey: "stats.categoryProcess", rows: buildRows(list, "categoryChangeStatus", CATEGORY_CHANGE_STATUSES, ccAreaFn) },
+    { titleKey: "stats.alloc543Process", rows: buildRows(list, "alloc543Status", ALLOC543_STATUSES, totalArea) },
   ];
 }
 
