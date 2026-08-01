@@ -119,6 +119,7 @@ const uz: Dict = {
   "plots.hintAuto": "\"Amaldagi jami\" yer turlaridan avtomatik jamlanadi. Qarorlarni oldin \"Qarorlar\" bo'limida kiriting, keyin bu yerda tanlang.",
   "plots.hintGreen": "Yashil — bosqich bajarilgan (qaror chiqqan) va tahrirlash yopilgan.",
   "plots.hintPurple": "Toifa o'zgartirish yer turlari faqat \"Talabi\" tanlangach faollashadi.",
+  "plots.hintDerived": "Amaldagi yer turlari jarayon ketma-ketligidan olinadi; toifa o'zgartirilgach toifa yer turlaridan olinadi.",
 
   "dec.title": "Qarorlar",
   "dec.subtitle": "Qarorlarni bir marta kiriting — keyin uchastkalar jadvalida tanlaysiz.",
@@ -257,6 +258,7 @@ const cyr: Dict = {
   "plots.hintAuto": "\"Амалдаги жами\" ер турларидан автоматик жамланади. Қарорларни олдин \"Қарорлар\" бўлимида киритинг, кейин бу ерда танланг.",
   "plots.hintGreen": "Яшил — босқич бажарилган (қарор чиққан) ва таҳрирлаш ёпилган.",
   "plots.hintPurple": "Тоифа ўзгартириш ер турлари фақат \"Талаби\" танлангач фаоллашади.",
+  "plots.hintDerived": "Амалдаги ер турлари жараён кетма-кетлигидан олинади; тоифа ўзгартирилгач тоифа ер турларидан олинади.",
 
   "dec.title": "Қарорлар",
   "dec.subtitle": "Қарорларни бир марта киритинг — кейин участкалар жадвалида танлайсиз.",
@@ -395,6 +397,7 @@ const ru: Dict = {
   "plots.hintAuto": "«Факт. итого» суммируется автоматически. Сначала внесите решения в разделе «Решения», затем выберите здесь.",
   "plots.hintGreen": "Зелёный — этап завершён (решение принято), редактирование закрыто.",
   "plots.hintPurple": "Виды земель для изменения категории активны только при выбранном «Требовании».",
+  "plots.hintDerived": "Фактические виды земель берутся из последовательности процессов; после изменения категории — из видов земель категории.",
 
   "dec.title": "Решения",
   "dec.subtitle": "Внесите решение один раз — затем выбирайте его в таблице участков.",
@@ -533,6 +536,7 @@ const en: Dict = {
   "plots.hintAuto": "\"Actual total\" is summed automatically from land types. Enter decisions in \"Decisions\" first, then select here.",
   "plots.hintGreen": "Green — stage completed (decision issued), editing locked.",
   "plots.hintPurple": "Category change land types activate only when a \"Requirement\" is selected.",
+  "plots.hintDerived": "Actual land types are taken from the process sequence; after category change — from the category land types.",
 
   "dec.title": "Decisions",
   "dec.subtitle": "Enter a decision once — then select it in the plots table.",

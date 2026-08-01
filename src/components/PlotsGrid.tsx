@@ -20,7 +20,10 @@ import {
   isCategoryChangeActive,
 } from "@/lib/constants";
 import { formatArea } from "@/lib/utils";
+import { downloadExcel, printPdf } from "@/lib/export";
 import { useLang } from "@/components/Providers";
+
+const NOT_REQUIRED = "Talab etilmaydi";
 
 export interface DecisionOption {
   id: number;
@@ -115,13 +118,38 @@ function blankRow(): GridRow {
   };
 }
 
-function rowTotal(r: GridRow): number {
-  return (
-    (r.areaEkin ?? 0) +
-    (r.areaDaraxtzor ?? 0) +
-    (r.areaYaylov ?? 0) +
-    (r.areaBoshqa ?? 0)
-  );
+function hasData(...vals: (number | null)[]): boolean {
+  return vals.some((v) => !!v);
+}
+
+// Amaldagi yer turlari jarayon ketma-ketligidan olinadi:
+// toifa o'zgartirilgan bo'lsa - toifadan, aks holda eng oxirgi to'ldirilgan
+// jarayon (ajratish -> zaxira) yer turlaridan.
+function actualTypes(r: GridRow): {
+  e: number | null;
+  d: number | null;
+  y: number | null;
+  b: number | null;
+} {
+  if (isCategoryChangeDone(r.categoryChangeStatus)) {
+    return { e: r.ccEkin, d: r.ccDaraxtzor, y: r.ccYaylov, b: r.ccBoshqa };
+  }
+  if (hasData(r.allocEkin, r.allocDaraxtzor, r.allocYaylov, r.allocBoshqa)) {
+    return { e: r.allocEkin, d: r.allocDaraxtzor, y: r.allocYaylov, b: r.allocBoshqa };
+  }
+  if (hasData(r.reserveEkin, r.reserveDaraxtzor, r.reserveYaylov, r.reserveBoshqa)) {
+    return {
+      e: r.reserveEkin,
+      d: r.reserveDaraxtzor,
+      y: r.reserveYaylov,
+      b: r.reserveBoshqa,
+    };
+  }
+  return { e: null, d: null, y: null, b: null };
+}
+function typesSum(r: GridRow): number {
+  const a = actualTypes(r);
+  return (a.e ?? 0) + (a.d ?? 0) + (a.y ?? 0) + (a.b ?? 0);
 }
 
 function num(v: number): string {
@@ -132,11 +160,11 @@ const cellInput =
   "w-full border-0 bg-transparent px-2 py-1.5 text-sm text-slate-800 focus:bg-brand-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-brand-400 disabled:cursor-not-allowed dark:text-slate-100 dark:focus:bg-slate-700";
 const cellSelect =
   "w-full border-0 bg-transparent px-1 py-1.5 text-sm text-slate-800 focus:bg-brand-50 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-brand-400 disabled:cursor-not-allowed dark:text-slate-100 dark:bg-slate-900 dark:focus:bg-slate-700";
-const td =
-  "border border-slate-200 p-0 align-middle dark:border-slate-700";
+const td = "border border-slate-200 p-0 align-middle dark:border-slate-700";
 const th =
   "border border-slate-300 bg-slate-100 px-2 py-2 text-xs font-semibold text-slate-600 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
 const doneCls = " bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300";
+const offCls = " bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600";
 
 function DecisionSelect({
   value,
@@ -195,6 +223,9 @@ export function PlotsGrid({
     return m;
   }, [decisions]);
 
+  const decLabel = (id: number | null) =>
+    id == null ? "" : decisions.find((d) => d.id === id)?.label ?? `#${id}`;
+
   function update(id: number, patch: Partial<GridRow>) {
     setRows((rs) =>
       rs.map((r) => (r.id === id ? { ...r, ...patch, dirty: true } : r))
@@ -234,6 +265,14 @@ export function PlotsGrid({
     void saving;
     void docCount;
     void rid;
+    const at = actualTypes(row);
+    const payload = {
+      ...fields,
+      areaEkin: at.e,
+      areaDaraxtzor: at.d,
+      areaYaylov: at.y,
+      areaBoshqa: at.b,
+    };
 
     try {
       const url = row.isNew ? "/api/plots" : `/api/plots/${row.id}`;
@@ -241,7 +280,7 @@ export function PlotsGrid({
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(fields),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -254,7 +293,17 @@ export function PlotsGrid({
       setRows((rs) =>
         rs.map((r) =>
           r.id === id
-            ? { ...r, id: data.id, isNew: false, dirty: false, saving: false }
+            ? {
+                ...r,
+                id: data.id,
+                isNew: false,
+                dirty: false,
+                saving: false,
+                areaEkin: at.e,
+                areaDaraxtzor: at.d,
+                areaYaylov: at.y,
+                areaBoshqa: at.b,
+              }
             : r
         )
       );
@@ -299,50 +348,51 @@ export function PlotsGrid({
     const acc = {
       areaDecree: 0,
       total: 0,
-      areaEkin: 0,
-      areaDaraxtzor: 0,
-      areaYaylov: 0,
-      areaBoshqa: 0,
+      aEkin: 0,
+      aDar: 0,
+      aYay: 0,
+      aBosh: 0,
       preEkin: 0,
-      preDaraxtzor: 0,
-      preYaylov: 0,
-      preBoshqa: 0,
-      reserveEkin: 0,
-      reserveDaraxtzor: 0,
-      reserveYaylov: 0,
-      reserveBoshqa: 0,
-      allocEkin: 0,
-      allocDaraxtzor: 0,
-      allocYaylov: 0,
-      allocBoshqa: 0,
+      preDar: 0,
+      preYay: 0,
+      preBosh: 0,
+      rEkin: 0,
+      rDar: 0,
+      rYay: 0,
+      rBosh: 0,
+      alEkin: 0,
+      alDar: 0,
+      alYay: 0,
+      alBosh: 0,
       ccEkin: 0,
-      ccDaraxtzor: 0,
-      ccYaylov: 0,
-      ccBoshqa: 0,
+      ccDar: 0,
+      ccYay: 0,
+      ccBosh: 0,
     };
     for (const r of rows) {
+      const a = actualTypes(r);
       acc.areaDecree += r.areaDecree ?? 0;
-      acc.total += rowTotal(r);
-      acc.areaEkin += r.areaEkin ?? 0;
-      acc.areaDaraxtzor += r.areaDaraxtzor ?? 0;
-      acc.areaYaylov += r.areaYaylov ?? 0;
-      acc.areaBoshqa += r.areaBoshqa ?? 0;
+      acc.aEkin += a.e ?? 0;
+      acc.aDar += a.d ?? 0;
+      acc.aYay += a.y ?? 0;
+      acc.aBosh += a.b ?? 0;
+      acc.total += (a.e ?? 0) + (a.d ?? 0) + (a.y ?? 0) + (a.b ?? 0);
       acc.preEkin += r.preEkin ?? 0;
-      acc.preDaraxtzor += r.preDaraxtzor ?? 0;
-      acc.preYaylov += r.preYaylov ?? 0;
-      acc.preBoshqa += r.preBoshqa ?? 0;
-      acc.reserveEkin += r.reserveEkin ?? 0;
-      acc.reserveDaraxtzor += r.reserveDaraxtzor ?? 0;
-      acc.reserveYaylov += r.reserveYaylov ?? 0;
-      acc.reserveBoshqa += r.reserveBoshqa ?? 0;
-      acc.allocEkin += r.allocEkin ?? 0;
-      acc.allocDaraxtzor += r.allocDaraxtzor ?? 0;
-      acc.allocYaylov += r.allocYaylov ?? 0;
-      acc.allocBoshqa += r.allocBoshqa ?? 0;
+      acc.preDar += r.preDaraxtzor ?? 0;
+      acc.preYay += r.preYaylov ?? 0;
+      acc.preBosh += r.preBoshqa ?? 0;
+      acc.rEkin += r.reserveEkin ?? 0;
+      acc.rDar += r.reserveDaraxtzor ?? 0;
+      acc.rYay += r.reserveYaylov ?? 0;
+      acc.rBosh += r.reserveBoshqa ?? 0;
+      acc.alEkin += r.allocEkin ?? 0;
+      acc.alDar += r.allocDaraxtzor ?? 0;
+      acc.alYay += r.allocYaylov ?? 0;
+      acc.alBosh += r.allocBoshqa ?? 0;
       acc.ccEkin += r.ccEkin ?? 0;
-      acc.ccDaraxtzor += r.ccDaraxtzor ?? 0;
-      acc.ccYaylov += r.ccYaylov ?? 0;
-      acc.ccBoshqa += r.ccBoshqa ?? 0;
+      acc.ccDar += r.ccDaraxtzor ?? 0;
+      acc.ccYay += r.ccYaylov ?? 0;
+      acc.ccBosh += r.ccBoshqa ?? 0;
     }
     return acc;
   }, [rows]);
@@ -354,6 +404,110 @@ export function PlotsGrid({
   const gDar = t("col.daraxtzor");
   const gYay = t("col.yaylov");
   const gBosh = t("col.boshqa");
+
+  function buildExport(): { headers: string[]; body: (string | number)[][] } {
+    const P = (g: string, s: string) => `${g}: ${s}`;
+    const rg = t("plots.g.reserve");
+    const ag = t("plots.g.allocation");
+    const cg = t("plots.g.category");
+    const pg = t("plots.g.preReserve");
+    const a5 = t("plots.g.alloc543");
+    const headers = [
+      t("col.number"),
+      t("col.region"),
+      t("col.district"),
+      t("col.object"),
+      t("col.user"),
+      t("col.category"),
+      t("plots.decreeArea"),
+      t("col.actualTotal"),
+      gEkin,
+      gDar,
+      gYay,
+      gBosh,
+      t("col.diff"),
+      P(pg, gEkin),
+      P(pg, gDar),
+      P(pg, gYay),
+      P(pg, gBosh),
+      P(rg, gEkin),
+      P(rg, gDar),
+      P(rg, gYay),
+      P(rg, gBosh),
+      P(rg, t("col.decision")),
+      P(rg, t("col.status")),
+      P(ag, gEkin),
+      P(ag, gDar),
+      P(ag, gYay),
+      P(ag, gBosh),
+      P(ag, t("col.decision")),
+      P(ag, t("col.status")),
+      P(cg, t("col.requirement")),
+      P(cg, gEkin),
+      P(cg, gDar),
+      P(cg, gYay),
+      P(cg, gBosh),
+      P(cg, t("col.decision")),
+      P(a5, t("col.status")),
+      P(a5, t("col.decision")),
+      t("col.note"),
+    ];
+    const nn = (v: number | null) => (v == null ? "" : v);
+    const body = rows.map((r, i) => {
+      const a = actualTypes(r);
+      const at = (a.e ?? 0) + (a.d ?? 0) + (a.y ?? 0) + (a.b ?? 0);
+      return [
+        i + 1,
+        r.region,
+        r.district,
+        r.projectName,
+        r.landUser,
+        tv(r.landCategory),
+        nn(r.areaDecree),
+        at,
+        nn(a.e),
+        nn(a.d),
+        nn(a.y),
+        nn(a.b),
+        (r.areaDecree ?? 0) - at,
+        nn(r.preEkin),
+        nn(r.preDaraxtzor),
+        nn(r.preYaylov),
+        nn(r.preBoshqa),
+        nn(r.reserveEkin),
+        nn(r.reserveDaraxtzor),
+        nn(r.reserveYaylov),
+        nn(r.reserveBoshqa),
+        decLabel(r.reserveDecisionId),
+        tv(r.reserveStatus),
+        nn(r.allocEkin),
+        nn(r.allocDaraxtzor),
+        nn(r.allocYaylov),
+        nn(r.allocBoshqa),
+        decLabel(r.allocationDecisionId),
+        tv(r.allocationStatus),
+        tv(r.categoryChangeStatus),
+        nn(r.ccEkin),
+        nn(r.ccDaraxtzor),
+        nn(r.ccYaylov),
+        nn(r.ccBoshqa),
+        decLabel(r.categoryChangeDecisionId),
+        tv(r.alloc543Status),
+        decLabel(r.alloc543DecisionId),
+        r.note,
+      ];
+    });
+    return { headers, body };
+  }
+
+  function onExcel() {
+    const { headers, body } = buildExport();
+    downloadExcel(`yer-uchastkalari-${Date.now()}`, headers, body);
+  }
+  function onPdf() {
+    const { headers, body } = buildExport();
+    printPdf(t("plots.title"), headers, body);
+  }
 
   return (
     <div className="space-y-3">
@@ -367,7 +521,19 @@ export function PlotsGrid({
             {t("common.pieces")} · {formatArea(totals.total)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={onExcel}
+            className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
+          >
+            ⬇ Excel
+          </button>
+          <button
+            onClick={onPdf}
+            className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
+          >
+            ⬇ PDF
+          </button>
           <Link
             href="/decisions"
             className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -434,24 +600,28 @@ export function PlotsGrid({
               <th className={`${th} bg-indigo-50 dark:bg-indigo-950/40`}>{gDar}</th>
               <th className={`${th} bg-indigo-50 dark:bg-indigo-950/40`}>{gYay}</th>
               <th className={`${th} bg-indigo-50 dark:bg-indigo-950/40`}>{gBosh}</th>
-              <th className={`${th} bg-sky-50 dark:bg-sky-950/40 min-w-[180px]`}>{t("col.status")}</th>
-              <th className={`${th} bg-sky-50 dark:bg-sky-950/40 min-w-[150px]`}>{t("col.decision")}</th>
+              {/* zaxira: yer turlari -> qarori -> holati */}
               <th className={`${th} bg-sky-50 dark:bg-sky-950/40`}>{gEkin}</th>
               <th className={`${th} bg-sky-50 dark:bg-sky-950/40`}>{gDar}</th>
               <th className={`${th} bg-sky-50 dark:bg-sky-950/40`}>{gYay}</th>
               <th className={`${th} bg-sky-50 dark:bg-sky-950/40`}>{gBosh}</th>
-              <th className={`${th} bg-teal-50 dark:bg-teal-950/40 min-w-[200px]`}>{t("col.status")}</th>
-              <th className={`${th} bg-teal-50 dark:bg-teal-950/40 min-w-[150px]`}>{t("col.decision")}</th>
+              <th className={`${th} bg-sky-50 dark:bg-sky-950/40 min-w-[150px]`}>{t("col.decision")}</th>
+              <th className={`${th} bg-sky-50 dark:bg-sky-950/40 min-w-[180px]`}>{t("col.status")}</th>
+              {/* ajratish */}
               <th className={`${th} bg-teal-50 dark:bg-teal-950/40`}>{gEkin}</th>
               <th className={`${th} bg-teal-50 dark:bg-teal-950/40`}>{gDar}</th>
               <th className={`${th} bg-teal-50 dark:bg-teal-950/40`}>{gYay}</th>
               <th className={`${th} bg-teal-50 dark:bg-teal-950/40`}>{gBosh}</th>
+              <th className={`${th} bg-teal-50 dark:bg-teal-950/40 min-w-[150px]`}>{t("col.decision")}</th>
+              <th className={`${th} bg-teal-50 dark:bg-teal-950/40 min-w-[200px]`}>{t("col.status")}</th>
+              {/* toifa: talabi -> yer turlari -> qarori */}
               <th className={`${th} bg-purple-50 dark:bg-purple-950/40 min-w-[180px]`}>{t("col.requirement")}</th>
               <th className={`${th} bg-purple-50 dark:bg-purple-950/40`}>{gEkin}</th>
               <th className={`${th} bg-purple-50 dark:bg-purple-950/40`}>{gDar}</th>
               <th className={`${th} bg-purple-50 dark:bg-purple-950/40`}>{gYay}</th>
               <th className={`${th} bg-purple-50 dark:bg-purple-950/40`}>{gBosh}</th>
               <th className={`${th} bg-purple-50 dark:bg-purple-950/40 min-w-[150px]`}>{t("col.decision")}</th>
+              {/* 543 */}
               <th className={`${th} bg-orange-50 dark:bg-orange-950/40 min-w-[140px]`}>{t("col.status")}</th>
               <th className={`${th} bg-orange-50 dark:bg-orange-950/40 min-w-[150px]`}>{t("col.decision")}</th>
             </tr>
@@ -465,7 +635,8 @@ export function PlotsGrid({
               </tr>
             ) : (
               rows.map((r, i) => {
-                const total = rowTotal(r);
+                const a = actualTypes(r);
+                const total = (a.e ?? 0) + (a.d ?? 0) + (a.y ?? 0) + (a.b ?? 0);
                 const farq = (r.areaDecree ?? 0) - total;
                 const resDone = isReserveDone(r.reserveStatus);
                 const allocDone = isAllocationDone(r.allocationStatus);
@@ -473,15 +644,18 @@ export function PlotsGrid({
                 const a543Done = isAlloc543Done(r.alloc543Status);
                 const ccActive = isCategoryChangeActive(r.categoryChangeStatus);
                 const ccEditable = ccActive && !ccDone;
+                const resOff = r.reserveStatus === NOT_REQUIRED;
+                const allocOff = r.allocationStatus === NOT_REQUIRED;
 
-                const areaCell = (field: keyof GridRow, done = false) => (
-                  <td className={`${td}${done ? doneCls : ""}`}>
+                // Tahrirlanadigan yer turi katagi (jarayon uchun)
+                const areaCell = (field: keyof GridRow, done = false, off = false) => (
+                  <td className={`${td}${done ? doneCls : off ? offCls : ""}`}>
                     <input
                       type="number"
                       step="0.0001"
-                      className={`${cellInput} text-right${done ? doneCls : ""}`}
-                      value={(r[field] as number | null) ?? ""}
-                      disabled={done}
+                      className={`${cellInput} text-right${done ? doneCls : off ? offCls : ""}`}
+                      value={off ? "" : (r[field] as number | null) ?? ""}
+                      disabled={done || off}
                       onChange={(e) => setNum(r.id, field, e.target.value)}
                     />
                   </td>
@@ -492,16 +666,18 @@ export function PlotsGrid({
                       type="number"
                       step="0.0001"
                       className={`${cellInput} text-right ${
-                        !ccActive
-                          ? "bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600"
-                          : ccDone
-                          ? doneCls
-                          : ""
+                        !ccActive ? offCls : ccDone ? doneCls : ""
                       }`}
                       disabled={!ccEditable}
                       value={ccActive ? (r[field] as number | null) ?? "" : ""}
                       onChange={(e) => setNum(r.id, field, e.target.value)}
                     />
+                  </td>
+                );
+                // Avtomatik (read-only) yer turi katagi
+                const roCell = (v: number | null) => (
+                  <td className={`${td} bg-slate-50 px-2 text-right text-slate-600 dark:bg-slate-800/60 dark:text-slate-300`}>
+                    {v == null ? "" : num(v)}
                   </td>
                 );
 
@@ -545,44 +721,51 @@ export function PlotsGrid({
                       <input type="number" step="0.0001" className={`${cellInput} text-right`}
                         value={r.areaDecree ?? ""} onChange={(e) => setNum(r.id, "areaDecree", e.target.value)} />
                     </td>
+                    {/* Amaldagi jami (avtomatik) */}
                     <td className={`${td} bg-slate-50 px-2 text-right font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-100`}>{num(total)}</td>
-                    {areaCell("areaEkin")}
-                    {areaCell("areaDaraxtzor")}
-                    {areaCell("areaYaylov")}
-                    {areaCell("areaBoshqa")}
+                    {/* shundan yer turlari (avtomatik, jarayondan) */}
+                    {roCell(a.e)}
+                    {roCell(a.d)}
+                    {roCell(a.y)}
+                    {roCell(a.b)}
+                    {/* Farq */}
                     <td className={`${td} px-2 text-right font-medium ${farq !== 0 ? "bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300" : "text-slate-500 dark:text-slate-400"}`}>{num(farq)}</td>
+                    {/* Avvaldan zaxirada */}
                     {areaCell("preEkin")}
                     {areaCell("preDaraxtzor")}
                     {areaCell("preYaylov")}
                     {areaCell("preBoshqa")}
+                    {/* Zaxira: yer turlari -> qarori -> holati */}
+                    {areaCell("reserveEkin", resDone, resOff)}
+                    {areaCell("reserveDaraxtzor", resDone, resOff)}
+                    {areaCell("reserveYaylov", resDone, resOff)}
+                    {areaCell("reserveBoshqa", resDone, resOff)}
+                    <td className={`${td}${resDone ? doneCls : ""}`}>
+                      <DecisionSelect value={r.reserveDecisionId} options={decByType.RESERVE} done={resDone} placeholder={decPh}
+                        onChange={(v) => setId(r.id, "reserveDecisionId", v)} />
+                    </td>
                     <td className={`${td}${resDone ? doneCls : ""}`}>
                       <select className={`${cellSelect}${resDone ? doneCls : ""}`} value={r.reserveStatus}
                         onChange={(e) => setField(r.id, "reserveStatus", e.target.value)}>
                         {RESERVE_STATUSES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
                       </select>
                     </td>
-                    <td className={`${td}${resDone ? doneCls : ""}`}>
-                      <DecisionSelect value={r.reserveDecisionId} options={decByType.RESERVE} done={resDone} placeholder={decPh}
-                        onChange={(v) => setId(r.id, "reserveDecisionId", v)} />
+                    {/* Ajratish: yer turlari -> qarori -> holati */}
+                    {areaCell("allocEkin", allocDone, allocOff)}
+                    {areaCell("allocDaraxtzor", allocDone, allocOff)}
+                    {areaCell("allocYaylov", allocDone, allocOff)}
+                    {areaCell("allocBoshqa", allocDone, allocOff)}
+                    <td className={`${td}${allocDone ? doneCls : ""}`}>
+                      <DecisionSelect value={r.allocationDecisionId} options={decByType.ALLOCATION} done={allocDone} placeholder={decPh}
+                        onChange={(v) => setId(r.id, "allocationDecisionId", v)} />
                     </td>
-                    {areaCell("reserveEkin", resDone)}
-                    {areaCell("reserveDaraxtzor", resDone)}
-                    {areaCell("reserveYaylov", resDone)}
-                    {areaCell("reserveBoshqa", resDone)}
                     <td className={`${td}${allocDone ? doneCls : ""}`}>
                       <select className={`${cellSelect}${allocDone ? doneCls : ""}`} value={r.allocationStatus}
                         onChange={(e) => setField(r.id, "allocationStatus", e.target.value)}>
                         {ALLOCATION_STATUSES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
                       </select>
                     </td>
-                    <td className={`${td}${allocDone ? doneCls : ""}`}>
-                      <DecisionSelect value={r.allocationDecisionId} options={decByType.ALLOCATION} done={allocDone} placeholder={decPh}
-                        onChange={(v) => setId(r.id, "allocationDecisionId", v)} />
-                    </td>
-                    {areaCell("allocEkin", allocDone)}
-                    {areaCell("allocDaraxtzor", allocDone)}
-                    {areaCell("allocYaylov", allocDone)}
-                    {areaCell("allocBoshqa", allocDone)}
+                    {/* Toifa: talabi -> yer turlari -> qarori */}
                     <td className={`${td}${ccDone ? doneCls : ""}`}>
                       <select className={`${cellSelect}${ccDone ? doneCls : ""}`} value={r.categoryChangeStatus}
                         onChange={(e) => setField(r.id, "categoryChangeStatus", e.target.value)}>
@@ -598,6 +781,7 @@ export function PlotsGrid({
                       <DecisionSelect value={r.categoryChangeDecisionId} options={decByType.CATEGORY_CHANGE} done={ccDone} placeholder={decPh}
                         onChange={(v) => setId(r.id, "categoryChangeDecisionId", v)} />
                     </td>
+                    {/* 543 */}
                     <td className={`${td}${a543Done ? doneCls : ""}`}>
                       <select className={`${cellSelect}${a543Done ? doneCls : ""}`} value={r.alloc543Status}
                         onChange={(e) => setField(r.id, "alloc543Status", e.target.value)}>
@@ -642,32 +826,37 @@ export function PlotsGrid({
                 <td className={`${td} px-2 text-center`} colSpan={6}>{t("plots.jami")}</td>
                 <td className={`${td} px-2 text-right`}>{num(totals.areaDecree)}</td>
                 <td className={`${td} bg-slate-200 px-2 text-right dark:bg-slate-700`}>{num(totals.total)}</td>
-                <td className={`${td} px-2 text-right`}>{num(totals.areaEkin)}</td>
-                <td className={`${td} px-2 text-right`}>{num(totals.areaDaraxtzor)}</td>
-                <td className={`${td} px-2 text-right`}>{num(totals.areaYaylov)}</td>
-                <td className={`${td} px-2 text-right`}>{num(totals.areaBoshqa)}</td>
+                <td className={`${td} px-2 text-right`}>{num(totals.aEkin)}</td>
+                <td className={`${td} px-2 text-right`}>{num(totals.aDar)}</td>
+                <td className={`${td} px-2 text-right`}>{num(totals.aYay)}</td>
+                <td className={`${td} px-2 text-right`}>{num(totals.aBosh)}</td>
                 <td className={`${td} bg-amber-100 px-2 text-right text-amber-800 dark:bg-amber-900/40 dark:text-amber-200`}>{num(farqTotal)}</td>
                 <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950/40`}>{num(totals.preEkin)}</td>
-                <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950/40`}>{num(totals.preDaraxtzor)}</td>
-                <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950/40`}>{num(totals.preYaylov)}</td>
-                <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950/40`}>{num(totals.preBoshqa)}</td>
+                <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950/40`}>{num(totals.preDar)}</td>
+                <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950/40`}>{num(totals.preYay)}</td>
+                <td className={`${td} bg-indigo-50 px-2 text-right dark:bg-indigo-950/40`}>{num(totals.preBosh)}</td>
+                {/* zaxira: 4 tur + qarori/holati bo'sh */}
+                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950/40`}>{num(totals.rEkin)}</td>
+                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950/40`}>{num(totals.rDar)}</td>
+                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950/40`}>{num(totals.rYay)}</td>
+                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950/40`}>{num(totals.rBosh)}</td>
                 <td className={td} colSpan={2}></td>
-                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950/40`}>{num(totals.reserveEkin)}</td>
-                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950/40`}>{num(totals.reserveDaraxtzor)}</td>
-                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950/40`}>{num(totals.reserveYaylov)}</td>
-                <td className={`${td} bg-sky-50 px-2 text-right dark:bg-sky-950/40`}>{num(totals.reserveBoshqa)}</td>
+                {/* ajratish */}
+                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950/40`}>{num(totals.alEkin)}</td>
+                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950/40`}>{num(totals.alDar)}</td>
+                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950/40`}>{num(totals.alYay)}</td>
+                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950/40`}>{num(totals.alBosh)}</td>
                 <td className={td} colSpan={2}></td>
-                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950/40`}>{num(totals.allocEkin)}</td>
-                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950/40`}>{num(totals.allocDaraxtzor)}</td>
-                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950/40`}>{num(totals.allocYaylov)}</td>
-                <td className={`${td} bg-teal-50 px-2 text-right dark:bg-teal-950/40`}>{num(totals.allocBoshqa)}</td>
+                {/* toifa: talabi bo'sh + 4 tur + qarori bo'sh */}
                 <td className={td}></td>
                 <td className={`${td} bg-purple-50 px-2 text-right dark:bg-purple-950/40`}>{num(totals.ccEkin)}</td>
-                <td className={`${td} bg-purple-50 px-2 text-right dark:bg-purple-950/40`}>{num(totals.ccDaraxtzor)}</td>
-                <td className={`${td} bg-purple-50 px-2 text-right dark:bg-purple-950/40`}>{num(totals.ccYaylov)}</td>
-                <td className={`${td} bg-purple-50 px-2 text-right dark:bg-purple-950/40`}>{num(totals.ccBoshqa)}</td>
+                <td className={`${td} bg-purple-50 px-2 text-right dark:bg-purple-950/40`}>{num(totals.ccDar)}</td>
+                <td className={`${td} bg-purple-50 px-2 text-right dark:bg-purple-950/40`}>{num(totals.ccYay)}</td>
+                <td className={`${td} bg-purple-50 px-2 text-right dark:bg-purple-950/40`}>{num(totals.ccBosh)}</td>
                 <td className={td}></td>
+                {/* 543 */}
                 <td className={td} colSpan={2}></td>
+                {/* izoh, amallar */}
                 <td className={td} colSpan={2}></td>
               </tr>
             </tfoot>
@@ -679,6 +868,7 @@ export function PlotsGrid({
         <p>💡 {t("plots.hintAuto")}</p>
         <p>🟢 {t("plots.hintGreen")}</p>
         <p>🟣 {t("plots.hintPurple")}</p>
+        <p>ℹ️ {t("plots.hintDerived")}</p>
       </div>
     </div>
   );
