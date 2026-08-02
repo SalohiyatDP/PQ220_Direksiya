@@ -7,6 +7,7 @@ import { Card, CardHeader, Badge } from "@/components/ui";
 import { formatArea, formatDate, plotTotalArea } from "@/lib/utils";
 import { statusKind, MASTER_PLAN_DONE } from "@/lib/constants";
 import { GeoMap } from "@/components/GeoMap";
+import { resolveGeoJson } from "@/lib/geo";
 import { STATS_VISIBILITY_KEY, parseStatsSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -69,20 +70,31 @@ export default async function ProjectStatsPage({
 
   const hasLocation = !!(plot.address || plot.latitude != null || plot.mapUrl);
 
-  // Xarita uchun geometriyalar: loyiha (ko'k) + lotlar (holat bo'yicha rangli)
+  // Xarita uchun geometriyalar: loyiha (ko'k) + lotlar (holat bo'yicha rangli).
+  // Agar DB'da geoJson bo'lmasa — diskdagi geofayldan qayta o'qiymiz va keshlaymiz.
   const geoFeatures: { geojson: string; color: string; label: string }[] = [];
-  if (plot.geoJson) {
-    geoFeatures.push({ geojson: plot.geoJson, color: "#2563eb", label: plot.projectName });
+
+  const projGeoJson = await resolveGeoJson(plot.geoJson, plot.geoFileName);
+  if (!plot.geoJson && projGeoJson) {
+    await prisma.landPlot.update({ where: { id: plot.id }, data: { geoJson: projGeoJson } }).catch(() => {});
   }
+  if (projGeoJson) {
+    geoFeatures.push({ geojson: projGeoJson, color: "#2563eb", label: plot.projectName });
+  }
+
   for (const l of plot.lots) {
-    if (l.geoJson) {
+    const lg = await resolveGeoJson(l.geoJson, l.geoFileName);
+    if (!l.geoJson && lg) {
+      await prisma.lot.update({ where: { id: l.id }, data: { geoJson: lg } }).catch(() => {});
+    }
+    if (lg) {
       const c =
         l.auctionStatus === "G'olib aniqlangan"
           ? "#10b981"
           : l.auctionStatus === "Auksionda"
           ? "#f59e0b"
           : "#ef4444";
-      geoFeatures.push({ geojson: l.geoJson, color: c, label: `${l.number || "Lot"} — ${tv(l.auctionStatus)}` });
+      geoFeatures.push({ geojson: lg, color: c, label: `${l.number || "Lot"} — ${tv(l.auctionStatus)}` });
     }
   }
 

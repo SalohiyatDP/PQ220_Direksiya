@@ -150,7 +150,7 @@ export function SettingsManager({
               {t(node.labelKey)}
             </span>
             {hasChildren ? (
-              <span className="text-[11px] text-slate-400">({node.children!.length})</span>
+              <span className="text-[11px] text-slate-400">({children!.length})</span>
             ) : null}
           </label>
         </div>
