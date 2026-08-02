@@ -15,9 +15,20 @@
   --brand-700: 29 78 216;
   --brand-800: 30 64 175;
   --brand-900: 30 58 138;
+
+  /* Klassik (korporativ) uslub tokenlari */
+  --radius-card: 0.75rem;
+  --radius-btn: 0.5rem;
+  --radius-pill: 0.5rem;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-hover: 0 8px 20px -6px rgba(15, 23, 42, 0.16);
+  --lift: translateY(-2px);
+  --enter: uiFadeUp 0.4s ease both;
+  --font-app: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --card-border-w: 1px;
 }
 
-/* Yashil (emerald) */
+/* Yashil (emerald) — Zamonaviy / "glass" uslub */
 html[data-accent="emerald"] {
   --brand-50: 236 253 245;
   --brand-100: 209 250 229;
@@ -29,9 +40,19 @@ html[data-accent="emerald"] {
   --brand-700: 4 120 87;
   --brand-800: 6 95 70;
   --brand-900: 6 78 59;
+
+  --radius-card: 1.25rem;
+  --radius-btn: 9999px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 10px 30px -12px rgba(16, 185, 129, 0.38);
+  --shadow-hover: 0 18px 42px -12px rgba(16, 185, 129, 0.55);
+  --lift: translateY(-4px) scale(1.01);
+  --enter: uiScaleIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --font-app: "Trebuchet MS", "Segoe UI", Verdana, system-ui, sans-serif;
+  --card-border-w: 1px;
 }
 
-/* Siyohrang (violet) */
+/* Siyohrang (violet) — Lux / keskin, "glow" uslub */
 html[data-accent="violet"] {
   --brand-50: 245 243 255;
   --brand-100: 237 233 254;
@@ -43,9 +64,19 @@ html[data-accent="violet"] {
   --brand-700: 109 40 217;
   --brand-800: 91 33 182;
   --brand-900: 76 29 149;
+
+  --radius-card: 0.375rem;
+  --radius-btn: 0.375rem;
+  --radius-pill: 0.375rem;
+  --shadow-card: 0 4px 18px -4px rgba(124, 58, 237, 0.32);
+  --shadow-hover: 0 14px 32px -6px rgba(124, 58, 237, 0.5);
+  --lift: translateY(-2px);
+  --enter: uiSlideIn 0.4s ease both;
+  --font-app: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --card-border-w: 2px;
 }
 
-/* Atirgul (rose) */
+/* Atirgul (rose) — Minimal / tekis uslub */
 html[data-accent="rose"] {
   --brand-50: 255 241 242;
   --brand-100: 255 228 230;
@@ -57,6 +88,16 @@ html[data-accent="rose"] {
   --brand-700: 190 18 60;
   --brand-800: 159 18 57;
   --brand-900: 136 19 55;
+
+  --radius-card: 0.25rem;
+  --radius-btn: 0.25rem;
+  --radius-pill: 0.25rem;
+  --shadow-card: none;
+  --shadow-hover: none;
+  --lift: none;
+  --enter: none;
+  --font-app: "Arial Narrow", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --card-border-w: 1px;
 }
 
 html.dark {
@@ -71,10 +112,95 @@ body {
 
 body {
   @apply bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
-    sans-serif;
+  font-family: var(--font-app);
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* ============================================================
+   TEMA "SKIN" — semantik klasslar (radius, shadow, animatsiya)
+   Har bir palitra o'ziga xos ko'rinishga ega bo'ladi.
+   ============================================================ */
+@keyframes uiFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes uiScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes uiSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Karta */
+.ui-card {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  border-width: var(--card-border-w);
+  animation: var(--enter);
+}
+.ui-card-hover {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  cursor: default;
+}
+.ui-card-hover:hover {
+  box-shadow: var(--shadow-hover);
+  transform: var(--lift);
+}
+
+/* Tugma / nav / tab / logo shakli */
+.ui-btn {
+  border-radius: var(--radius-btn);
+}
+.ui-navlink {
+  border-radius: var(--radius-pill);
+}
+.ui-tab {
+  border-radius: var(--radius-pill);
+}
+.ui-logo {
+  border-radius: var(--radius-btn);
+}
+
+/* Jadval — temaga qarab boshqacha bosh qism (thead) */
+.ui-table {
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+html[data-accent="violet"] .ui-table thead {
+  background: rgb(var(--brand-700));
+}
+html[data-accent="violet"] .ui-table thead th {
+  color: #fff;
+}
+html[data-accent="emerald"] .ui-table tbody tr:nth-child(even) {
+  background: rgb(var(--brand-50) / 0.5);
+}
+html.dark[data-accent="emerald"] .ui-table tbody tr:nth-child(even) {
+  background: rgb(var(--brand-900) / 0.25);
+}
+html[data-accent="rose"] .ui-table {
+  border: 1px solid rgb(var(--brand-200));
 }

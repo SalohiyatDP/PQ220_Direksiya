@@ -44,7 +44,7 @@ export function Nav({ user }: { user: SessionPayload }) {
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">
+            <div className="ui-logo flex h-9 w-9 items-center justify-center bg-brand-600 text-sm font-bold text-white">
               YH
             </div>
             <div className="leading-tight">
@@ -62,9 +62,9 @@ export function Nav({ user }: { user: SessionPayload }) {
                 key={l.href}
                 href={l.href}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "ui-navlink px-3 py-2 text-sm font-medium transition-colors",
                   isActive(l.href)
-                    ? "bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-brand-300"
+                    ? "bg-brand-600 text-white shadow-sm dark:bg-brand-500"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                 )}
               >
@@ -146,9 +146,9 @@ export function Nav({ user }: { user: SessionPayload }) {
             key={l.href}
             href={l.href}
             className={cn(
-              "whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium",
+              "ui-navlink whitespace-nowrap px-3 py-1.5 text-sm font-medium",
               isActive(l.href)
-                ? "bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-brand-300"
+                ? "bg-brand-600 text-white dark:bg-brand-500"
                 : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             )}
           >
