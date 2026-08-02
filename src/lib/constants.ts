@@ -201,3 +201,32 @@ export const ALLOWED_MIME_TYPES: Record<string, string> = {
 export const ALLOWED_EXTENSIONS = [".pdf", ".xls", ".xlsx", ".doc", ".docx"];
 
 export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024; // 20 MB
+
+// Geofayl (chegara/joylashuv): SHP arxivi (.zip) yoki Google Earth (.kmz/.kml)
+export const ALLOWED_GEO_EXTENSIONS = [".zip", ".kmz", ".kml"];
+export const ALLOWED_GEO_MIME: Record<string, string> = {
+  "application/zip": ".zip",
+  "application/x-zip-compressed": ".zip",
+  "application/vnd.google-earth.kmz": ".kmz",
+  "application/vnd.google-earth.kml+xml": ".kml",
+};
+export const MAX_GEO_SIZE = 50 * 1024 * 1024; // 50 MB
+
+/* --------------------------- Loyiha ma'lumotlari --------------------------- */
+
+// Turizm yo'nalishi
+export const TOURISM_TYPES = [
+  "Dam olish maskani",
+  "Rekreatsiya zonasi",
+  "Mehmonxona / resort",
+  "Sog'lomlashtirish",
+  "Boshqa",
+] as const;
+
+// Loyiha holati
+export const PROJECT_STATUSES = [
+  "Rejalashtirilgan",
+  "Loyihalash",
+  "Qurilish",
+  "Faoliyatda",
+] as const;

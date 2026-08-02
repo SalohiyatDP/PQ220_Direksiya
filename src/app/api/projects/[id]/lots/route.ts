@@ -65,6 +65,11 @@ export async function POST(
       area: parsed.data.area,
       auctionStatus: parsed.data.auctionStatus,
       note: parsed.data.note,
+      winner: parsed.data.winner,
+      auctionDate: parsed.data.auctionDate,
+      startPrice: parsed.data.startPrice,
+      contractNumber: parsed.data.contractNumber,
+      contractDate: parsed.data.contractDate,
     },
   });
   return NextResponse.json(lot, { status: 201 });

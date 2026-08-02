@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
 import { getT } from "@/lib/server-i18n";
 import { Card, CardHeader, Badge } from "@/components/ui";
-import { formatArea, plotTotalArea } from "@/lib/utils";
+import { formatArea, formatDate, plotTotalArea } from "@/lib/utils";
 import { statusKind, MASTER_PLAN_DONE } from "@/lib/constants";
 import { STATS_VISIBILITY_KEY, parseStatsSettings } from "@/lib/settings";
 
@@ -63,6 +63,10 @@ export default async function ProjectStatsPage({
   const b = cfg.projBasic;
   const ar = cfg.projArea;
   const pr = cfg.projProcess;
+  const inf = cfg.projInfo;
+  const showInfo = show.info;
+
+  const hasLocation = !!(plot.address || plot.latitude != null || plot.mapUrl);
 
   const actual = plotTotalArea(plot);
   const decree = plot.areaDecree ?? 0;
@@ -110,6 +114,55 @@ export default async function ProjectStatsPage({
             <Row
               label={t("proj.masterPlan")}
               value={<Badge color="blue">{tv(plot.masterPlan)}</Badge>}
+            />
+          ) : null}
+        </dl>
+      </Card>
+      ) : null}
+
+      {/* Loyiha ma'lumotlari */}
+      {showInfo ? (
+      <Card>
+        <CardHeader title={t("proj.infoSection")} />
+        <dl className="divide-y divide-slate-100 dark:divide-slate-800">
+          {inf.description && plot.description ? <Row label={t("proj.description")} value={plot.description} /> : null}
+          {inf.tourismType && plot.tourismType ? <Row label={t("proj.tourismType")} value={tv(plot.tourismType)} /> : null}
+          {inf.projectStatus && plot.projectStatus ? <Row label={t("proj.projectStatus")} value={<Badge color="blue">{tv(plot.projectStatus)}</Badge>} /> : null}
+          {inf.location && hasLocation ? (
+            <Row
+              label={t("proj.location")}
+              value={
+                <div className="space-y-0.5">
+                  {plot.address ? <div>{plot.address}</div> : null}
+                  {plot.latitude != null && plot.longitude != null ? (
+                    <div className="text-slate-500 dark:text-slate-400">{plot.latitude}, {plot.longitude}</div>
+                  ) : null}
+                  {plot.mapUrl ? (
+                    <a href={plot.mapUrl} target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:underline dark:text-brand-300">
+                      🗺️ {t("proj.mapUrl")}
+                    </a>
+                  ) : null}
+                </div>
+              }
+            />
+          ) : null}
+          {inf.investment && plot.investment != null ? <Row label={t("proj.investment")} value={plot.investment.toLocaleString("ru-RU")} /> : null}
+          {inf.jobs && plot.jobs != null ? <Row label={t("proj.jobs")} value={plot.jobs} /> : null}
+          {inf.capacity && plot.capacity != null ? <Row label={t("proj.capacity")} value={plot.capacity} /> : null}
+          {inf.dates && (plot.startDate || plot.endDate) ? (
+            <Row
+              label={t("proj.dates")}
+              value={`${plot.startDate ? formatDate(plot.startDate) : "—"} → ${plot.endDate ? formatDate(plot.endDate) : "—"}`}
+            />
+          ) : null}
+          {inf.geoFile && plot.geoFileName ? (
+            <Row
+              label={t("geo.section")}
+              value={
+                <a href={`/api/projects/${plot.id}/geo`} className="text-brand-700 hover:underline dark:text-brand-300">
+                  📍 {plot.geoOriginalName || t("common.download")}
+                </a>
+              }
             />
           ) : null}
         </dl>
@@ -210,6 +263,41 @@ export default async function ProjectStatsPage({
               </div>
             ))}
           </div>
+          {plot.lots.length > 0 ? (
+            <div className="overflow-x-auto px-4 pb-4">
+              <table className="min-w-full border-collapse text-sm">
+                <thead>
+                  <tr className="text-left text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <th className="py-1.5 pr-3">{t("proj.lotNumber")}</th>
+                    <th className="py-1.5 pr-3 text-right">{t("col.area")}</th>
+                    <th className="py-1.5 pr-3">{t("proj.auction")}</th>
+                    <th className="py-1.5 pr-3">{t("lot.winner")}</th>
+                    <th className="py-1.5 pr-3 text-right">{t("lot.startPrice")}</th>
+                    <th className="py-1.5">{t("lot.contract")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {plot.lots.map((l) => (
+                    <tr key={l.id}>
+                      <td className="py-1.5 pr-3 font-medium text-slate-800 dark:text-slate-100">{l.number || "—"}</td>
+                      <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-200">{fa(l.area)}</td>
+                      <td className="py-1.5 pr-3">
+                        <Badge color={kindColor(l.auctionStatus === "G'olib aniqlangan" ? "done" : l.auctionStatus === "Auksionda" ? "progress" : "todo")}>
+                          {tv(l.auctionStatus)}
+                        </Badge>
+                      </td>
+                      <td className="py-1.5 pr-3 text-slate-700 dark:text-slate-200">{l.winner || "—"}</td>
+                      <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-200">{l.startPrice != null ? l.startPrice.toLocaleString("ru-RU") : "—"}</td>
+                      <td className="py-1.5 text-slate-700 dark:text-slate-200">
+                        {l.contractNumber || "—"}
+                        {l.contractDate ? <span className="text-slate-400"> · {formatDate(l.contractDate)}</span> : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </Card>
       ) : null}
     </div>

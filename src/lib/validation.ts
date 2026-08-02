@@ -34,6 +34,22 @@ const statusWithDefault = (def: string) =>
     z.string().trim().min(1)
   );
 
+// Sana yoki null (ISO/date-input qatorini qabul qiladi)
+const dateOrNull = z.preprocess((v) => {
+  if (v === "" || v === null || v === undefined) return null;
+  if (v instanceof Date) return v;
+  const d = new Date(String(v));
+  return isNaN(d.getTime()) ? null : d;
+}, z.date().nullable());
+
+// Ishorali son yoki null (koordinatalar manfiy bo'lishi mumkin)
+const signedNumOrNull = z.preprocess((v) => {
+  if (v === "" || v === null || v === undefined) return null;
+  const n =
+    typeof v === "number" ? v : parseFloat(String(v).replace(",", "."));
+  return isNaN(n) ? null : n;
+}, z.number().nullable());
+
 export const plotSchema = z.object({
   basisId: intOrNull,
   region: strOrNull,
@@ -99,10 +115,39 @@ export const basisSchema = z.object({
   note: strOrNull,
 });
 
-// Loyiha (= yer uchastkasi) master reja holatini yangilash
+// Loyiha (= yer uchastkasi) ma'lumotlarini yangilash — barcha maydon ixtiyoriy
 export const projectPatchSchema = z.object({
-  masterPlan: z.enum(["Ishlanmagan", "Jarayonda", "Ishlab chiqilgan"]),
+  masterPlan: z.enum(["Ishlanmagan", "Jarayonda", "Ishlab chiqilgan"]).optional(),
+  description: strOrNull.optional(),
+  tourismType: strOrNull.optional(),
+  projectStatus: strOrNull.optional(),
+  address: strOrNull.optional(),
+  latitude: signedNumOrNull.optional(),
+  longitude: signedNumOrNull.optional(),
+  mapUrl: strOrNull.optional(),
+  investment: numOrNull.optional(),
+  jobs: intOrNull.optional(),
+  capacity: intOrNull.optional(),
+  startDate: dateOrNull.optional(),
+  endDate: dateOrNull.optional(),
 });
+
+// Loyiha ma'lumotlari uchun ruxsat etilgan maydonlar (PATCH handlerida ishlatiladi)
+export const PROJECT_PATCH_FIELDS = [
+  "masterPlan",
+  "description",
+  "tourismType",
+  "projectStatus",
+  "address",
+  "latitude",
+  "longitude",
+  "mapUrl",
+  "investment",
+  "jobs",
+  "capacity",
+  "startDate",
+  "endDate",
+] as const;
 
 // Lot (auksion birligi) yaratish/yangilash
 export const lotCreateSchema = z.object({
@@ -110,6 +155,11 @@ export const lotCreateSchema = z.object({
   area: numOrNull,
   auctionStatus: statusWithDefault("Qo'yilmagan"),
   note: strOrNull,
+  winner: strOrNull,
+  auctionDate: dateOrNull,
+  startPrice: numOrNull,
+  contractNumber: strOrNull,
+  contractDate: dateOrNull,
 });
 
 export const lotPatchSchema = z.object({
@@ -119,6 +169,11 @@ export const lotPatchSchema = z.object({
     .enum(["Qo'yilmagan", "Auksionda", "G'olib aniqlangan"])
     .optional(),
   note: strOrNull.optional(),
+  winner: strOrNull.optional(),
+  auctionDate: dateOrNull.optional(),
+  startPrice: numOrNull.optional(),
+  contractNumber: strOrNull.optional(),
+  contractDate: dateOrNull.optional(),
 });
 
 // Qaror metama'lumotlari (fayl alohida multipart orqali keladi)

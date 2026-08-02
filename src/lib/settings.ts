@@ -106,20 +106,58 @@ export const LAND_ITEM_LABEL_KEY: Record<LandItem, string> = {
 };
 
 /* -------- Loyiha ichidagi (statistik detal) bo'limlar (elementlar) -------- */
-export const PROJECT_ITEMS = ["basic", "area", "processes", "lots"] as const;
+export const PROJECT_ITEMS = ["basic", "info", "area", "processes", "lots"] as const;
 export type ProjectItem = (typeof PROJECT_ITEMS)[number];
 export type ProjectItemVisibility = Record<ProjectItem, boolean>;
 export const DEFAULT_PROJECT_ITEMS: ProjectItemVisibility = {
   basic: true,
+  info: true,
   area: true,
   processes: true,
   lots: true,
 };
 export const PROJECT_ITEM_LABEL_KEY: Record<ProjectItem, string> = {
   basic: "detail.basic",
+  info: "proj.infoSection",
   area: "detail.area",
   processes: "detail.processes",
   lots: "proj.lotsSection",
+};
+
+/* --- Loyiha detali: "Loyiha ma'lumotlari" ichidagi maydonlar --- */
+export const PROJ_INFO = [
+  "description",
+  "tourismType",
+  "projectStatus",
+  "location",
+  "investment",
+  "jobs",
+  "capacity",
+  "dates",
+  "geoFile",
+] as const;
+export type ProjInfo = (typeof PROJ_INFO)[number];
+export const DEFAULT_PROJ_INFO: Record<ProjInfo, boolean> = {
+  description: true,
+  tourismType: true,
+  projectStatus: true,
+  location: true,
+  investment: true,
+  jobs: true,
+  capacity: true,
+  dates: true,
+  geoFile: true,
+};
+export const PROJ_INFO_LABEL_KEY: Record<ProjInfo, string> = {
+  description: "proj.description",
+  tourismType: "proj.tourismType",
+  projectStatus: "proj.projectStatus",
+  location: "proj.location",
+  investment: "proj.investment",
+  jobs: "proj.jobs",
+  capacity: "proj.capacity",
+  dates: "proj.dates",
+  geoFile: "geo.section",
 };
 
 /* --- Loyiha detali: "Asosiy ma'lumotlar" ichidagi qatorlar --- */
@@ -185,6 +223,7 @@ export type StatsSettings = {
   projBasic: Record<ProjBasic, boolean>;
   projArea: Record<ProjArea, boolean>;
   projProcess: Record<ProjProcess, boolean>;
+  projInfo: Record<ProjInfo, boolean>;
 };
 
 export const DEFAULT_STATS_SETTINGS: StatsSettings = {
@@ -197,6 +236,7 @@ export const DEFAULT_STATS_SETTINGS: StatsSettings = {
   projBasic: { ...DEFAULT_PROJ_BASIC },
   projArea: { ...DEFAULT_PROJ_AREA },
   projProcess: { ...DEFAULT_PROJ_PROCESS },
+  projInfo: { ...DEFAULT_PROJ_INFO },
 };
 
 // Ma'lumotlar bazasidagi Setting kaliti
@@ -227,6 +267,7 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     projBasic: { ...DEFAULT_PROJ_BASIC },
     projArea: { ...DEFAULT_PROJ_AREA },
     projProcess: { ...DEFAULT_PROJ_PROCESS },
+    projInfo: { ...DEFAULT_PROJ_INFO },
   };
   if (!raw) return out;
   try {
@@ -243,6 +284,7 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     copyBooleans(out.projBasic, obj.projBasic, PROJ_BASIC);
     copyBooleans(out.projArea, obj.projArea, PROJ_AREA);
     copyBooleans(out.projProcess, obj.projProcess, PROJ_PROCESS);
+    copyBooleans(out.projInfo, obj.projInfo, PROJ_INFO);
   } catch {
     /* noto'g'ri JSON — standart qiymatlar */
   }
@@ -261,6 +303,7 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     projBasic: { ...DEFAULT_PROJ_BASIC },
     projArea: { ...DEFAULT_PROJ_AREA },
     projProcess: { ...DEFAULT_PROJ_PROCESS },
+    projInfo: { ...DEFAULT_PROJ_INFO },
   };
   if (input && typeof input === "object") {
     const obj = input as Record<string, unknown>;
@@ -273,6 +316,7 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     copyBooleans(out.projBasic, obj.projBasic, PROJ_BASIC);
     copyBooleans(out.projArea, obj.projArea, PROJ_AREA);
     copyBooleans(out.projProcess, obj.projProcess, PROJ_PROCESS);
+    copyBooleans(out.projInfo, obj.projInfo, PROJ_INFO);
   }
   return out;
 }
@@ -334,6 +378,12 @@ export const SETTINGS_TREE: SettingsNode[] = [
         key: "basic",
         labelKey: PROJECT_ITEM_LABEL_KEY.basic,
         children: leaf("projBasic", PROJ_BASIC, PROJ_BASIC_LABEL_KEY),
+      },
+      {
+        group: "projectItems",
+        key: "info",
+        labelKey: PROJECT_ITEM_LABEL_KEY.info,
+        children: leaf("projInfo", PROJ_INFO, PROJ_INFO_LABEL_KEY),
       },
       {
         group: "projectItems",

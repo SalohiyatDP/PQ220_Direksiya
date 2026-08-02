@@ -138,6 +138,26 @@ model LandPlot {
   // Qo'shimcha izoh
   note String?
 
+  // --- Loyiha ma'lumotlari (to'ldiriladigan) ---
+  description   String? // loyiha tavsifi
+  tourismType   String? // turizm yo'nalishi
+  projectStatus String? // loyiha holati (rejalashtirilgan/loyihalash/qurilish/faoliyatda)
+  address       String? // manzil
+  latitude      Float? // kenglik
+  longitude     Float? // uzunlik
+  mapUrl        String? // xarita havolasi
+  investment    Float? // rejalashtirilgan investitsiya (mln so'm)
+  jobs          Int? // ish o'rinlari
+  capacity      Int? // quvvat (o'rin/xona soni)
+  startDate     DateTime? // boshlanish sanasi
+  endDate       DateTime? // rejalashtirilgan tugash sanasi
+
+  // --- Geofayl (SHP zip / KMZ / KML) — chegaralar/joylashuv ---
+  geoFileName     String? // serverda saqlangan nom
+  geoOriginalName String? // asl nom
+  geoMimeType     String?
+  geoSize         Int?
+
   // Loyiha (master reja holati) va lotlar
   masterPlan String @default("Ishlanmagan")
   lots       Lot[]
@@ -195,6 +215,13 @@ model Lot {
 
   // Auksion holati: Qo'yilmagan | Auksionda | G'olib aniqlangan
   auctionStatus String @default("Qo'yilmagan")
+
+  // Auksion tafsilotlari
+  winner         String? // g'olib nomi
+  auctionDate    DateTime? // auksion sanasi
+  startPrice     Float? // boshlang'ich narx
+  contractNumber String? // shartnoma raqami
+  contractDate   DateTime? // shartnoma sanasi
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

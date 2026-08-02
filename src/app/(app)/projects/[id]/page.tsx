@@ -29,6 +29,8 @@ export default async function ProjectDetailPage({
   });
   if (!plot) notFound();
 
+  const di = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
+
   const data: ProjectDetailData = {
     id: plot.id,
     region: plot.region ?? "",
@@ -36,12 +38,35 @@ export default async function ProjectDetailPage({
     name: plot.projectName,
     area: plotTotalArea(plot),
     masterPlan: plot.masterPlan ?? DEFAULT_MASTER_PLAN,
+    info: {
+      description: plot.description,
+      tourismType: plot.tourismType,
+      projectStatus: plot.projectStatus,
+      address: plot.address,
+      latitude: plot.latitude,
+      longitude: plot.longitude,
+      mapUrl: plot.mapUrl,
+      investment: plot.investment,
+      jobs: plot.jobs,
+      capacity: plot.capacity,
+      startDate: di(plot.startDate),
+      endDate: di(plot.endDate),
+    },
+    geo: {
+      name: plot.geoOriginalName,
+      size: plot.geoSize,
+    },
     lots: plot.lots.map((l) => ({
       id: l.id,
       number: l.number,
       area: l.area,
       auctionStatus: l.auctionStatus,
       note: l.note,
+      winner: l.winner,
+      auctionDate: di(l.auctionDate),
+      startPrice: l.startPrice,
+      contractNumber: l.contractNumber,
+      contractDate: di(l.contractDate),
     })),
   };
 

@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardHeader, Badge, Select, Button, Input } from "@/components/ui";
+import { Card, CardHeader, Badge, Select, Button, Input, Textarea } from "@/components/ui";
 import {
   MASTER_PLAN_STATUSES,
   AUCTION_STATUSES,
   MASTER_PLAN_DONE,
   auctionKind,
+  TOURISM_TYPES,
+  PROJECT_STATUSES,
+  ALLOWED_GEO_EXTENSIONS,
 } from "@/lib/constants";
-import { formatArea } from "@/lib/utils";
+import { formatArea, formatFileSize } from "@/lib/utils";
 import { useLang } from "@/components/Providers";
 
 export interface LotRow {
@@ -18,6 +21,26 @@ export interface LotRow {
   area: number | null;
   auctionStatus: string;
   note: string | null;
+  winner: string | null;
+  auctionDate: string | null;
+  startPrice: number | null;
+  contractNumber: string | null;
+  contractDate: string | null;
+}
+
+export interface ProjectInfo {
+  description: string | null;
+  tourismType: string | null;
+  projectStatus: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  mapUrl: string | null;
+  investment: number | null;
+  jobs: number | null;
+  capacity: number | null;
+  startDate: string | null;
+  endDate: string | null;
 }
 
 export interface ProjectDetailData {
@@ -27,6 +50,8 @@ export interface ProjectDetailData {
   name: string;
   area: number | null;
   masterPlan: string;
+  info: ProjectInfo;
+  geo: { name: string | null; size: number | null };
   lots: LotRow[];
 }
 
@@ -34,9 +59,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-3">
       <dt className="text-sm text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="text-sm text-slate-800 dark:text-slate-100 sm:col-span-2">
-        {value}
-      </dd>
+      <dd className="text-sm text-slate-800 dark:text-slate-100 sm:col-span-2">{value}</dd>
     </div>
   );
 }
@@ -47,23 +70,71 @@ function auctionBadge(kind: string): "green" | "amber" | "red" {
   return "red";
 }
 
+// info obyektini forma qatorlariga (string) aylantirish
+function infoToForm(info: ProjectInfo): Record<string, string> {
+  return {
+    description: info.description ?? "",
+    tourismType: info.tourismType ?? "",
+    projectStatus: info.projectStatus ?? "",
+    address: info.address ?? "",
+    latitude: info.latitude?.toString() ?? "",
+    longitude: info.longitude?.toString() ?? "",
+    mapUrl: info.mapUrl ?? "",
+    investment: info.investment?.toString() ?? "",
+    jobs: info.jobs?.toString() ?? "",
+    capacity: info.capacity?.toString() ?? "",
+    startDate: info.startDate ?? "",
+    endDate: info.endDate ?? "",
+  };
+}
+
+const fieldLabel = "mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300";
+
 export function ProjectDetail({ data }: { data: ProjectDetailData }) {
   const { t, tv } = useLang();
   const router = useRouter();
+  const fa = (v: number | null) => formatArea(v, t("unit.ha"));
 
   const [masterPlan, setMasterPlan] = useState(data.masterPlan);
   const [lots, setLots] = useState<LotRow[]>(data.lots);
   const [savingMp, setSavingMp] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // yangi lot formasi
-  const [num, setNum] = useState("");
-  const [area, setArea] = useState("");
-  const [status, setStatus] = useState<string>(AUCTION_STATUSES[0]);
+  // Loyiha ma'lumotlari formasi
+  const [form, setForm] = useState<Record<string, string>>(infoToForm(data.info));
+  const [savingInfo, setSavingInfo] = useState(false);
+  const [infoSaved, setInfoSaved] = useState(false);
+  const setF = (k: string, v: string) => {
+    setForm((s) => ({ ...s, [k]: v }));
+    setInfoSaved(false);
+  };
+
+  // Geofayl
+  const [geo, setGeo] = useState<{ name: string | null; size: number | null }>(data.geo);
+  const [geoUploading, setGeoUploading] = useState(false);
+  const [geoErr, setGeoErr] = useState<string | null>(null);
+  const geoInputRef = useRef<HTMLInputElement>(null);
+
+  // Yangi lot formasi
+  const [nl, setNl] = useState({
+    number: "",
+    area: "",
+    status: AUCTION_STATUSES[0] as string,
+    winner: "",
+    auctionDate: "",
+    startPrice: "",
+    contractNumber: "",
+    contractDate: "",
+  });
   const [adding, setAdding] = useState(false);
+  const setNlF = (k: string, v: string) => setNl((s) => ({ ...s, [k]: v }));
+
+  // Lot tahrirlash
+  const [editId, setEditId] = useState<number | null>(null);
+  const [edit, setEdit] = useState<Record<string, string>>({});
 
   const lotsEnabled = masterPlan === MASTER_PLAN_DONE;
-  const mpLocked = lots.length > 0; // lot kiritilgach master reja bloklanadi
+  const mpLocked = lots.length > 0;
 
   async function changeMasterPlan(value: string) {
     const prev = masterPlan;
@@ -89,6 +160,57 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
     }
   }
 
+  async function saveInfo() {
+    setSavingInfo(true);
+    setInfoSaved(false);
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${data.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setError(d.error || "Xatolik");
+      } else {
+        setInfoSaved(true);
+      }
+    } catch {
+      setError("Server xatosi");
+    } finally {
+      setSavingInfo(false);
+    }
+  }
+
+  async function uploadGeo() {
+    const file = geoInputRef.current?.files?.[0];
+    if (!file) return;
+    setGeoUploading(true);
+    setGeoErr(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`/api/projects/${data.id}/geo`, { method: "POST", body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) setGeoErr(d.error || "Xatolik");
+      else {
+        setGeo({ name: d.geoOriginalName ?? file.name, size: d.geoSize ?? file.size });
+        if (geoInputRef.current) geoInputRef.current.value = "";
+      }
+    } catch {
+      setGeoErr("Server xatosi");
+    } finally {
+      setGeoUploading(false);
+    }
+  }
+
+  async function deleteGeo() {
+    if (!confirm(t("geo.deleteConfirm"))) return;
+    const res = await fetch(`/api/projects/${data.id}/geo`, { method: "DELETE" });
+    if (res.ok) setGeo({ name: null, size: null });
+  }
+
   async function addLot(e: React.FormEvent) {
     e.preventDefault();
     setAdding(true);
@@ -97,16 +219,23 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       const res = await fetch(`/api/projects/${data.id}/lots`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ number: num, area, auctionStatus: status, note: null }),
+        body: JSON.stringify({
+          number: nl.number,
+          area: nl.area,
+          auctionStatus: nl.status,
+          winner: nl.winner,
+          auctionDate: nl.auctionDate,
+          startPrice: nl.startPrice,
+          contractNumber: nl.contractNumber,
+          contractDate: nl.contractDate,
+          note: null,
+        }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(d.error || "Xatolik");
-      } else {
+      if (!res.ok) setError(d.error || "Xatolik");
+      else {
         setLots((prev) => [...prev, d as LotRow]);
-        setNum("");
-        setArea("");
-        setStatus(AUCTION_STATUSES[0]);
+        setNl({ number: "", area: "", status: AUCTION_STATUSES[0], winner: "", auctionDate: "", startPrice: "", contractNumber: "", contractDate: "" });
       }
     } catch {
       setError("Server xatosi");
@@ -115,18 +244,44 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
     }
   }
 
+  async function patchLot(lotId: number, payload: Record<string, unknown>) {
+    const res = await fetch(`/api/projects/${data.id}/lots/${lotId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return res.ok ? ((await res.json()) as LotRow) : null;
+  }
+
   async function updateLotStatus(lotId: number, value: string) {
     const prev = lots;
     setLots((cur) => cur.map((l) => (l.id === lotId ? { ...l, auctionStatus: value } : l)));
-    try {
-      const res = await fetch(`/api/projects/${data.id}/lots/${lotId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ auctionStatus: value }),
-      });
-      if (!res.ok) setLots(prev);
-    } catch {
-      setLots(prev);
+    const ok = await patchLot(lotId, { auctionStatus: value });
+    if (!ok) setLots(prev);
+  }
+
+  function startEdit(l: LotRow) {
+    setEditId(l.id);
+    setEdit({
+      winner: l.winner ?? "",
+      auctionDate: l.auctionDate ?? "",
+      startPrice: l.startPrice?.toString() ?? "",
+      contractNumber: l.contractNumber ?? "",
+      contractDate: l.contractDate ?? "",
+    });
+  }
+
+  async function saveEdit(lotId: number) {
+    const updated = await patchLot(lotId, {
+      winner: edit.winner,
+      auctionDate: edit.auctionDate,
+      startPrice: edit.startPrice,
+      contractNumber: edit.contractNumber,
+      contractDate: edit.contractDate,
+    });
+    if (updated) {
+      setLots((cur) => cur.map((l) => (l.id === lotId ? updated : l)));
+      setEditId(null);
     }
   }
 
@@ -134,26 +289,16 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
     if (!confirm(t("proj.lotDeleteConfirm"))) return;
     const prev = lots;
     setLots((cur) => cur.filter((l) => l.id !== lotId));
-    try {
-      const res = await fetch(`/api/projects/${data.id}/lots/${lotId}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        setLots(prev);
-      } else if (prev.length === 1) {
-        // oxirgi lot o'chirildi — master reja qulfi ochilishi uchun yangilaymiz
-        router.refresh();
-      }
-    } catch {
-      setLots(prev);
-    }
+    const res = await fetch(`/api/projects/${data.id}/lots/${lotId}`, { method: "DELETE" });
+    if (!res.ok) setLots(prev);
+    else if (prev.length === 1) router.refresh();
   }
 
-  const fa = (v: number | null) => formatArea(v, t("unit.ha"));
   const countBy = (s: string) => lots.filter((l) => l.auctionStatus === s).length;
 
   return (
     <>
+      {/* Asosiy ma'lumotlar */}
       <Card>
         <CardHeader title={t("detail.basic")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -167,70 +312,151 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <div className="max-w-[220px]">
-                    <Select
-                      value={masterPlan}
-                      onChange={(e) => changeMasterPlan(e.target.value)}
-                      disabled={savingMp || mpLocked}
-                    >
+                    <Select value={masterPlan} onChange={(e) => changeMasterPlan(e.target.value)} disabled={savingMp || mpLocked}>
                       {MASTER_PLAN_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {tv(s)}
-                        </option>
+                        <option key={s} value={s}>{tv(s)}</option>
                       ))}
                     </Select>
                   </div>
-                  {savingMp ? (
-                    <span className="text-xs text-slate-400">{t("common.loading")}</span>
-                  ) : null}
+                  {savingMp ? <span className="text-xs text-slate-400">{t("common.loading")}</span> : null}
                 </div>
-                {mpLocked ? (
-                  <p className="text-xs text-amber-600 dark:text-amber-400">
-                    🔒 {t("proj.masterPlanLocked")}
-                  </p>
-                ) : null}
+                {mpLocked ? <p className="text-xs text-amber-600 dark:text-amber-400">🔒 {t("proj.masterPlanLocked")}</p> : null}
               </div>
             }
           />
         </dl>
-        {error ? (
-          <div className="border-t border-slate-100 px-4 py-2 text-sm text-red-600 dark:border-slate-800 dark:text-red-400">
-            {error}
-          </div>
-        ) : null}
       </Card>
 
+      {/* Loyiha ma'lumotlari (to'ldiriladigan) */}
+      <Card>
+        <CardHeader
+          title={t("proj.infoSection")}
+          actions={
+            <div className="flex items-center gap-2">
+              {infoSaved ? <span className="text-xs text-green-600 dark:text-green-400">✓ {t("settings.saved")}</span> : null}
+              <Button size="sm" onClick={saveInfo} disabled={savingInfo}>
+                {savingInfo ? t("common.saving") : t("common.save")}
+              </Button>
+            </div>
+          }
+        />
+        <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className={fieldLabel}>{t("proj.description")}</label>
+            <Textarea rows={3} value={form.description} onChange={(e) => setF("description", e.target.value)} />
+          </div>
+          <div>
+            <label className={fieldLabel}>{t("proj.tourismType")}</label>
+            <Select value={form.tourismType} onChange={(e) => setF("tourismType", e.target.value)}>
+              <option value="">—</option>
+              {TOURISM_TYPES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
+            </Select>
+          </div>
+          <div>
+            <label className={fieldLabel}>{t("proj.projectStatus")}</label>
+            <Select value={form.projectStatus} onChange={(e) => setF("projectStatus", e.target.value)}>
+              <option value="">—</option>
+              {PROJECT_STATUSES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
+            </Select>
+          </div>
+          <div className="sm:col-span-2">
+            <label className={fieldLabel}>{t("proj.address")}</label>
+            <Input value={form.address} onChange={(e) => setF("address", e.target.value)} />
+          </div>
+          <div>
+            <label className={fieldLabel}>{t("proj.latitude")}</label>
+            <Input value={form.latitude} inputMode="decimal" placeholder="41.0000" onChange={(e) => setF("latitude", e.target.value)} />
+          </div>
+          <div>
+            <label className={fieldLabel}>{t("proj.longitude")}</label>
+            <Input value={form.longitude} inputMode="decimal" placeholder="71.0000" onChange={(e) => setF("longitude", e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={fieldLabel}>{t("proj.mapUrl")}</label>
+            <Input value={form.mapUrl} placeholder="https://maps.google.com/..." onChange={(e) => setF("mapUrl", e.target.value)} />
+          </div>
+          <div>
+            <label className={fieldLabel}>{t("proj.investment")}</label>
+            <Input value={form.investment} inputMode="decimal" onChange={(e) => setF("investment", e.target.value)} />
+          </div>
+          <div>
+            <label className={fieldLabel}>{t("proj.jobs")}</label>
+            <Input value={form.jobs} inputMode="numeric" onChange={(e) => setF("jobs", e.target.value)} />
+          </div>
+          <div>
+            <label className={fieldLabel}>{t("proj.capacity")}</label>
+            <Input value={form.capacity} inputMode="numeric" onChange={(e) => setF("capacity", e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={fieldLabel}>{t("proj.startDate")}</label>
+              <Input type="date" value={form.startDate} onChange={(e) => setF("startDate", e.target.value)} />
+            </div>
+            <div>
+              <label className={fieldLabel}>{t("proj.endDate")}</label>
+              <Input type="date" value={form.endDate} onChange={(e) => setF("endDate", e.target.value)} />
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Geofayl (SHP / KMZ) */}
+      <Card>
+        <CardHeader title={t("geo.section")} />
+        <div className="space-y-3 p-4">
+          {geo.name ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/50">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">📍 {geo.name}</div>
+                {geo.size ? <div className="text-xs text-slate-500">{formatFileSize(geo.size)}</div> : null}
+              </div>
+              <div className="flex items-center gap-2">
+                <a href={`/api/projects/${data.id}/geo`} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+                  {t("common.download")}
+                </a>
+                <button onClick={deleteGeo} className="text-xs font-medium text-red-600 hover:underline dark:text-red-400">
+                  {t("common.delete")}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500 dark:text-slate-400">{t("geo.none")}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={geoInputRef}
+              type="file"
+              accept={ALLOWED_GEO_EXTENSIONS.join(",")}
+              className="text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-1.5 file:text-white hover:file:bg-brand-700 dark:text-slate-300"
+            />
+            <Button size="sm" onClick={uploadGeo} disabled={geoUploading}>
+              {geoUploading ? t("common.saving") : t("geo.upload")}
+            </Button>
+          </div>
+          <p className="text-xs text-slate-400">{t("geo.hint")}</p>
+          {geoErr ? <p className="text-sm text-red-600 dark:text-red-400">{geoErr}</p> : null}
+        </div>
+      </Card>
+
+      {/* Lotlar / auksion */}
       <Card className={lotsEnabled ? "" : "opacity-60"}>
         <CardHeader
           title={t("proj.lotsSection")}
-          actions={
-            <Badge color={lotsEnabled ? "green" : "slate"}>
-              {t("proj.lots")}: {lots.length}
-            </Badge>
-          }
+          actions={<Badge color={lotsEnabled ? "green" : "slate"}>{t("proj.lots")}: {lots.length}</Badge>}
         />
-
         {!lotsEnabled ? (
-          <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            🔒 {t("proj.lotsLocked")}
-          </div>
+          <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">🔒 {t("proj.lotsLocked")}</div>
         ) : (
           <div className="space-y-4 p-4">
-            {/* Auksion xulosasi */}
             <div className="grid grid-cols-3 gap-3">
               {AUCTION_STATUSES.map((s) => (
-                <div
-                  key={s}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center dark:border-slate-700 dark:bg-slate-800/50"
-                >
-                  <div className="text-lg font-bold text-slate-800 dark:text-white">
-                    {countBy(s)}
-                  </div>
+                <div key={s} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center dark:border-slate-700 dark:bg-slate-800/50">
+                  <div className="text-lg font-bold text-slate-800 dark:text-white">{countBy(s)}</div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">{tv(s)}</div>
                 </div>
               ))}
             </div>
 
-            {/* Lotlar jadvali */}
             <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
               <table className="min-w-full border-collapse text-sm">
                 <thead>
@@ -239,53 +465,74 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                     <th className="px-3 py-2">{t("proj.lotNumber")}</th>
                     <th className="px-3 py-2 text-right">{t("col.area")}</th>
                     <th className="px-3 py-2">{t("proj.auction")}</th>
+                    <th className="px-3 py-2">{t("lot.winner")}</th>
+                    <th className="px-3 py-2 text-right">{t("lot.startPrice")}</th>
+                    <th className="px-3 py-2">{t("lot.contract")}</th>
                     <th className="px-3 py-2 text-right">{t("col.actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {lots.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-3 py-6 text-center text-slate-400">
-                        {t("proj.noLots")}
-                      </td>
-                    </tr>
+                    <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-400">{t("proj.noLots")}</td></tr>
                   ) : (
                     lots.map((l, i) => (
-                      <tr key={l.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        <td className="px-3 py-2 text-slate-400">{i + 1}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">
-                          {l.number || "—"}
-                        </td>
-                        <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">
-                          {fa(l.area)}
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <Badge color={auctionBadge(auctionKind(l.auctionStatus))}>
-                              {tv(l.auctionStatus)}
-                            </Badge>
-                            <Select
-                              className="max-w-[170px] py-1 text-xs"
-                              value={l.auctionStatus}
-                              onChange={(e) => updateLotStatus(l.id, e.target.value)}
-                            >
-                              {AUCTION_STATUSES.map((s) => (
-                                <option key={s} value={s}>
-                                  {tv(s)}
-                                </option>
-                              ))}
-                            </Select>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <button
-                            onClick={() => deleteLot(l.id)}
-                            className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
-                          >
-                            {t("common.delete")}
-                          </button>
-                        </td>
-                      </tr>
+                      <Fragment key={l.id}>
+                        <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td className="px-3 py-2 text-slate-400">{i + 1}</td>
+                          <td className="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">{l.number || "—"}</td>
+                          <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{fa(l.area)}</td>
+                          <td className="px-3 py-2">
+                            <div className="flex items-center gap-2">
+                              <Badge color={auctionBadge(auctionKind(l.auctionStatus))}>{tv(l.auctionStatus)}</Badge>
+                              <Select className="max-w-[150px] py-1 text-xs" value={l.auctionStatus} onChange={(e) => updateLotStatus(l.id, e.target.value)}>
+                                {AUCTION_STATUSES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
+                              </Select>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{l.winner || "—"}</td>
+                          <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{l.startPrice != null ? l.startPrice.toLocaleString("ru-RU") : "—"}</td>
+                          <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{l.contractNumber || "—"}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap">
+                            <button onClick={() => (editId === l.id ? setEditId(null) : startEdit(l))} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+                              {editId === l.id ? t("common.cancel") : t("common.edit")}
+                            </button>
+                            <button onClick={() => deleteLot(l.id)} className="ml-3 text-xs font-medium text-red-600 hover:underline dark:text-red-400">
+                              {t("common.delete")}
+                            </button>
+                          </td>
+                        </tr>
+                        {editId === l.id ? (
+                          <tr className="bg-slate-50 dark:bg-slate-800/40">
+                            <td colSpan={8} className="px-3 py-3">
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                <div>
+                                  <label className={fieldLabel}>{t("lot.winner")}</label>
+                                  <Input value={edit.winner} onChange={(e) => setEdit((s) => ({ ...s, winner: e.target.value }))} />
+                                </div>
+                                <div>
+                                  <label className={fieldLabel}>{t("lot.auctionDate")}</label>
+                                  <Input type="date" value={edit.auctionDate} onChange={(e) => setEdit((s) => ({ ...s, auctionDate: e.target.value }))} />
+                                </div>
+                                <div>
+                                  <label className={fieldLabel}>{t("lot.startPrice")}</label>
+                                  <Input value={edit.startPrice} inputMode="decimal" onChange={(e) => setEdit((s) => ({ ...s, startPrice: e.target.value }))} />
+                                </div>
+                                <div>
+                                  <label className={fieldLabel}>{t("lot.contractNumber")}</label>
+                                  <Input value={edit.contractNumber} onChange={(e) => setEdit((s) => ({ ...s, contractNumber: e.target.value }))} />
+                                </div>
+                                <div>
+                                  <label className={fieldLabel}>{t("lot.contractDate")}</label>
+                                  <Input type="date" value={edit.contractDate} onChange={(e) => setEdit((s) => ({ ...s, contractDate: e.target.value }))} />
+                                </div>
+                                <div className="flex items-end">
+                                  <Button size="sm" onClick={() => saveEdit(l.id)}>{t("common.save")}</Button>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
                     ))
                   )}
                 </tbody>
@@ -293,42 +540,45 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
             </div>
 
             {/* Yangi lot qo'shish */}
-            <form
-              onSubmit={addLot}
-              className="flex flex-wrap items-end gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/40"
-            >
-              <div className="w-32">
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {t("proj.lotNumber")}
-                </label>
-                <Input value={num} onChange={(e) => setNum(e.target.value)} placeholder="1-lot" />
+            <form onSubmit={addLot} className="space-y-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">+ {t("proj.lotAdd")}</div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                <div>
+                  <label className={fieldLabel}>{t("proj.lotNumber")}</label>
+                  <Input value={nl.number} onChange={(e) => setNlF("number", e.target.value)} placeholder="1-lot" />
+                </div>
+                <div>
+                  <label className={fieldLabel}>{t("col.area")}</label>
+                  <Input value={nl.area} inputMode="decimal" onChange={(e) => setNlF("area", e.target.value)} placeholder="0" />
+                </div>
+                <div>
+                  <label className={fieldLabel}>{t("proj.auction")}</label>
+                  <Select value={nl.status} onChange={(e) => setNlF("status", e.target.value)}>
+                    {AUCTION_STATUSES.map((s) => (<option key={s} value={s}>{tv(s)}</option>))}
+                  </Select>
+                </div>
+                <div>
+                  <label className={fieldLabel}>{t("lot.winner")}</label>
+                  <Input value={nl.winner} onChange={(e) => setNlF("winner", e.target.value)} />
+                </div>
+                <div>
+                  <label className={fieldLabel}>{t("lot.auctionDate")}</label>
+                  <Input type="date" value={nl.auctionDate} onChange={(e) => setNlF("auctionDate", e.target.value)} />
+                </div>
+                <div>
+                  <label className={fieldLabel}>{t("lot.startPrice")}</label>
+                  <Input value={nl.startPrice} inputMode="decimal" onChange={(e) => setNlF("startPrice", e.target.value)} />
+                </div>
+                <div>
+                  <label className={fieldLabel}>{t("lot.contractNumber")}</label>
+                  <Input value={nl.contractNumber} onChange={(e) => setNlF("contractNumber", e.target.value)} />
+                </div>
+                <div>
+                  <label className={fieldLabel}>{t("lot.contractDate")}</label>
+                  <Input type="date" value={nl.contractDate} onChange={(e) => setNlF("contractDate", e.target.value)} />
+                </div>
               </div>
-              <div className="w-28">
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {t("col.area")}
-                </label>
-                <Input
-                  value={area}
-                  onChange={(e) => setArea(e.target.value)}
-                  inputMode="decimal"
-                  placeholder="0"
-                />
-              </div>
-              <div className="w-48">
-                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {t("proj.auction")}
-                </label>
-                <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-                  {AUCTION_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {tv(s)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <Button type="submit" disabled={adding}>
-                {adding ? t("common.saving") : `+ ${t("proj.lotAdd")}`}
-              </Button>
+              <Button type="submit" disabled={adding}>{adding ? t("common.saving") : `+ ${t("proj.lotAdd")}`}</Button>
             </form>
           </div>
         )}

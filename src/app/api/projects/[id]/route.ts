@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireAdmin, isResponse } from "@/lib/current-user";
-import { projectPatchSchema } from "@/lib/validation";
+import { projectPatchSchema, PROJECT_PATCH_FIELDS } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,16 +56,24 @@ export async function PATCH(
     return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
   // Lotlar kiritilgan bo'lsa master reja holatini o'zgartirib bo'lmaydi
-  if (existing._count.lots > 0 && parsed.data.masterPlan !== existing.masterPlan) {
+  if (
+    parsed.data.masterPlan !== undefined &&
+    existing._count.lots > 0 &&
+    parsed.data.masterPlan !== existing.masterPlan
+  ) {
     return NextResponse.json(
       { error: "Lotlar kiritilgan — master reja holatini o'zgartirib bo'lmaydi" },
       { status: 400 }
     );
   }
 
-  const plot = await prisma.landPlot.update({
-    where: { id },
-    data: { masterPlan: parsed.data.masterPlan },
-  });
+  // Faqat yuborilgan (undefined bo'lmagan) maydonlarni yangilaymiz
+  const data: Record<string, unknown> = {};
+  for (const key of PROJECT_PATCH_FIELDS) {
+    const val = (parsed.data as Record<string, unknown>)[key];
+    if (val !== undefined) data[key] = val;
+  }
+
+  const plot = await prisma.landPlot.update({ where: { id }, data });
   return NextResponse.json(plot);
 }
