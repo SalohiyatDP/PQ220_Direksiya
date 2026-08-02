@@ -72,7 +72,7 @@ function processes(list: PlotLite[]): ProcessBlock[] {
 export default async function DashboardPage() {
   await getCurrentUser();
 
-  const [plots, docCount, decisionCount, bases, settingRow] = await Promise.all([
+  const [plots, docCount, decisionCount, bases, settingRow, allLots] = await Promise.all([
     prisma.landPlot.findMany({
       orderBy: [{ district: "asc" }, { projectName: "asc" }],
       select: {
@@ -103,6 +103,7 @@ export default async function DashboardPage() {
     prisma.decision.count(),
     prisma.basis.findMany({ orderBy: { name: "asc" } }),
     prisma.setting.findUnique({ where: { key: STATS_VISIBILITY_KEY } }),
+    prisma.lot.findMany({ select: { auctionStatus: true, startPrice: true, soldPrice: true } }),
   ]);
   const settings = parseStatsSettings(settingRow?.value);
 
@@ -211,6 +212,20 @@ export default async function DashboardPage() {
       actualArea: plotTotalArea(p),
     }));
 
+  // Loyihalar (auksion) bo'yicha umumiy hisobot
+  const soldLots = allLots.filter((l) => l.auctionStatus === "G'olib aniqlangan");
+  const projectsSummary = {
+    totalProjects: list.length,
+    totalLots: allLots.length,
+    placed: allLots.filter((l) => l.auctionStatus === "Auksionda").length,
+    notPlaced: allLots.filter((l) => l.auctionStatus === "Qo'yilmagan").length,
+    sold: soldLots.length,
+    sumTotal: soldLots.reduce((s, l) => s + (l.soldPrice ?? 0), 0),
+    sumExpected: allLots
+      .filter((l) => l.auctionStatus !== "G'olib aniqlangan")
+      .reduce((s, l) => s + (l.startPrice ?? 0), 0),
+  };
+
   const data: StatsData = {
     totalObjects: list.length,
     decreeSum,
@@ -226,6 +241,7 @@ export default async function DashboardPage() {
     detail,
     basisGroups,
     projects,
+    projectsSummary,
   };
 
   return <StatsView data={data} settings={settings} />;

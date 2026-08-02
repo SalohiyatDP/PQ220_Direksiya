@@ -73,6 +73,15 @@ export interface StatsData {
     name: string;
     actualArea: number;
   }[];
+  projectsSummary: {
+    totalProjects: number;
+    totalLots: number;
+    placed: number;
+    notPlaced: number;
+    sold: number;
+    sumTotal: number;
+    sumExpected: number;
+  };
 }
 
 // Ranglar: kerak emas=kulrang, kiritish lozim=qizil, kiritildi=sariq, chiqdi=yashil
@@ -239,6 +248,15 @@ export function StatsView({
   const { accent } = useTheme();
   const fa = (v: number) => formatArea(v, t("unit.ha"));
   const visibility = settings.sections;
+  const dc = settings.detailItems; // batafsil jadval ustunlari
+  const detailColSpan =
+    1 +
+    (dc.user ? 1 : 0) +
+    (dc.decree ? 1 : 0) +
+    (dc.actual ? 1 : 0) +
+    (dc.diff ? 1 : 0) +
+    (dc.reserve ? 1 : 0) +
+    (dc.allocation ? 1 : 0);
   const [tab, setTab] = useState<"general" | "basis" | "projects">("general");
 
   // Uch ustunli tahlil qatoridan nechta panel ko'rinishini hisoblaymiz
@@ -432,7 +450,14 @@ export function StatsView({
               ) : null}
               {visibility.byDistrict ? (
                 <Panel title={t("stats.byDistrict")}>
-                  <HBarList items={data.districts.map((x) => ({ label: `${x.region ? tv(x.region) + " " : ""}${tv(x.district)}`, value: x.area, sub: `${x.count} ${t("common.pieces")} · ${fa(x.area)}` }))} />
+                  <HBarList items={data.districts.map((x) => ({
+                    label: `${x.region ? tv(x.region) + " " : ""}${tv(x.district)}`,
+                    value: x.area,
+                    sub: [
+                      settings.districtItems.count ? `${x.count} ${t("common.pieces")}` : "",
+                      settings.districtItems.area ? fa(x.area) : "",
+                    ].filter(Boolean).join(" · "),
+                  }))} />
                 </Panel>
               ) : null}
             </div>
@@ -447,19 +472,23 @@ export function StatsView({
               <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                 <thead className="bg-slate-50 dark:bg-slate-800/60">
                   <tr>
-                    {[t("col.object"), t("col.user"), t("col.decreeArea"), t("col.actualArea"), t("col.diff"), t("col.reserve"), t("col.allocation")].map((h, i) => (
-                      <th key={i} className={`px-3 py-2.5 font-semibold text-slate-600 dark:text-slate-300 ${i >= 2 && i <= 4 ? "text-right" : "text-left"}`}>{h}</th>
-                    ))}
+                    <th className="px-3 py-2.5 text-left font-semibold text-slate-600 dark:text-slate-300">{t("col.object")}</th>
+                    {dc.user ? <th className="px-3 py-2.5 text-left font-semibold text-slate-600 dark:text-slate-300">{t("col.user")}</th> : null}
+                    {dc.decree ? <th className="px-3 py-2.5 text-right font-semibold text-slate-600 dark:text-slate-300">{t("col.decreeArea")}</th> : null}
+                    {dc.actual ? <th className="px-3 py-2.5 text-right font-semibold text-slate-600 dark:text-slate-300">{t("col.actualArea")}</th> : null}
+                    {dc.diff ? <th className="px-3 py-2.5 text-right font-semibold text-slate-600 dark:text-slate-300">{t("col.diff")}</th> : null}
+                    {dc.reserve ? <th className="px-3 py-2.5 text-left font-semibold text-slate-600 dark:text-slate-300">{t("col.reserve")}</th> : null}
+                    {dc.allocation ? <th className="px-3 py-2.5 text-left font-semibold text-slate-600 dark:text-slate-300">{t("col.allocation")}</th> : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {data.detail.length === 0 ? (
-                    <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">{t("common.noData")}</td></tr>
+                    <tr><td colSpan={detailColSpan} className="px-4 py-8 text-center text-slate-400">{t("common.noData")}</td></tr>
                   ) : (
                     data.detail.map((g) => (
                       <Fragment key={g.district}>
                         <tr className="bg-brand-50 dark:bg-slate-800">
-                          <td colSpan={7} className="px-3 py-2 text-sm font-semibold text-brand-800 dark:text-brand-300">
+                          <td colSpan={detailColSpan} className="px-3 py-2 text-sm font-semibold text-brand-800 dark:text-brand-300">
                             {g.region ? `${tv(g.region)} — ` : ""}{tv(g.district)} ({g.items.length} {t("common.pieces")})
                           </td>
                         </tr>
@@ -473,20 +502,22 @@ export function StatsView({
                                 {it.projectName}
                               </Link>
                             </td>
-                            <td className="px-3 py-2 text-slate-600 dark:text-slate-300">{it.landUser}</td>
-                            <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{fa(it.decree)}</td>
-                            <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{fa(it.actual)}</td>
-                            <td className={`px-3 py-2 text-right ${it.farq !== 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-400"}`}>{fa(it.farq)}</td>
-                            <td className="px-3 py-2"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls(statusKind(it.reserveStatus))}`}>{tv(it.reserveStatus)}</span></td>
-                            <td className="px-3 py-2"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls(statusKind(it.allocationStatus))}`}>{tv(it.allocationStatus)}</span></td>
+                            {dc.user ? <td className="px-3 py-2 text-slate-600 dark:text-slate-300">{it.landUser}</td> : null}
+                            {dc.decree ? <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{fa(it.decree)}</td> : null}
+                            {dc.actual ? <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{fa(it.actual)}</td> : null}
+                            {dc.diff ? <td className={`px-3 py-2 text-right ${it.farq !== 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-400"}`}>{fa(it.farq)}</td> : null}
+                            {dc.reserve ? <td className="px-3 py-2"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls(statusKind(it.reserveStatus))}`}>{tv(it.reserveStatus)}</span></td> : null}
+                            {dc.allocation ? <td className="px-3 py-2"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls(statusKind(it.allocationStatus))}`}>{tv(it.allocationStatus)}</span></td> : null}
                           </tr>
                         ))}
                         <tr className="bg-slate-50 font-medium text-slate-700 dark:bg-slate-800/40 dark:text-slate-200">
-                          <td className="px-3 py-2" colSpan={2}>{t("plots.jami")} ({g.district})</td>
-                          <td className="px-3 py-2 text-right">{fa(g.decree)}</td>
-                          <td className="px-3 py-2 text-right">{fa(g.actual)}</td>
-                          <td className="px-3 py-2 text-right">{fa(g.actual - g.decree)}</td>
-                          <td className="px-3 py-2" colSpan={2}></td>
+                          <td className="px-3 py-2">{t("plots.jami")} ({g.district})</td>
+                          {dc.user ? <td className="px-3 py-2"></td> : null}
+                          {dc.decree ? <td className="px-3 py-2 text-right">{fa(g.decree)}</td> : null}
+                          {dc.actual ? <td className="px-3 py-2 text-right">{fa(g.actual)}</td> : null}
+                          {dc.diff ? <td className="px-3 py-2 text-right">{fa(g.actual - g.decree)}</td> : null}
+                          {dc.reserve ? <td className="px-3 py-2"></td> : null}
+                          {dc.allocation ? <td className="px-3 py-2"></td> : null}
                         </tr>
                       </Fragment>
                     ))
@@ -498,7 +529,27 @@ export function StatsView({
           ) : null}
         </div>
       ) : activeTab === "projects" ? (
-        /* Loyihalar ro'yxati (ommaviy statistika) */
+        <div className="space-y-4">
+        {/* Loyihalar bo'yicha umumiy hisobot */}
+        {visibility.projSummary ? (
+          <div className="ui-card grid grid-cols-2 gap-3 border border-slate-200 bg-white p-4 sm:grid-cols-4 lg:grid-cols-7 dark:border-slate-800 dark:bg-slate-900">
+            {[
+              { l: t("stats.sumProjects"), v: data.projectsSummary.totalProjects },
+              { l: t("stats.sumLots"), v: data.projectsSummary.totalLots },
+              { l: t("stats.sumPlaced"), v: data.projectsSummary.placed },
+              { l: t("stats.sumNotPlaced"), v: data.projectsSummary.notPlaced },
+              { l: t("stats.sumSold"), v: data.projectsSummary.sold },
+              { l: t("stats.sumTotal"), v: data.projectsSummary.sumTotal.toLocaleString("ru-RU") },
+              { l: t("stats.sumExpected"), v: data.projectsSummary.sumExpected.toLocaleString("ru-RU") },
+            ].map((c, i) => (
+              <div key={i} className="text-center">
+                <div className="text-xl font-bold text-slate-800 dark:text-white">{c.v}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{c.l}</div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {/* Loyihalar ro'yxati (ommaviy statistika) */}
         <div className="overflow-hidden ui-card ui-table border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
             <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -547,6 +598,7 @@ export function StatsView({
             </table>
           </div>
         </div>
+        </div>
       ) : (
         /* Asoslar bo'yicha tahlil */
         <div className="space-y-5">
@@ -560,11 +612,12 @@ export function StatsView({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-base font-semibold text-slate-800 dark:text-white">{b.name}</h3>
                   <div className="flex flex-wrap gap-4 text-sm">
-                    <span className="text-slate-500 dark:text-slate-400">{t("stats.totalObjects")}: <b className="text-slate-800 dark:text-slate-100">{b.totalObjects}</b></span>
-                    <span className="text-slate-500 dark:text-slate-400">{t("stats.decreeArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.decreeSum)}</b></span>
-                    <span className="text-slate-500 dark:text-slate-400">{t("stats.actualArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.actualSum)}</b></span>
+                    {settings.basisItems.objects ? <span className="text-slate-500 dark:text-slate-400">{t("stats.totalObjects")}: <b className="text-slate-800 dark:text-slate-100">{b.totalObjects}</b></span> : null}
+                    {settings.basisItems.decree ? <span className="text-slate-500 dark:text-slate-400">{t("stats.decreeArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.decreeSum)}</b></span> : null}
+                    {settings.basisItems.actual ? <span className="text-slate-500 dark:text-slate-400">{t("stats.actualArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.actualSum)}</b></span> : null}
                   </div>
                 </div>
+                {settings.basisItems.processes ? (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {b.processes
                     .filter((_, i) => settings.processes[PROCESS_ITEMS[i]])
@@ -579,6 +632,7 @@ export function StatsView({
                     </div>
                   ))}
                 </div>
+                ) : null}
               </div>
             ))
           )}

@@ -6,6 +6,7 @@ import { getT } from "@/lib/server-i18n";
 import { Card, CardHeader, Badge } from "@/components/ui";
 import { formatArea, formatDate, plotTotalArea } from "@/lib/utils";
 import { statusKind, MASTER_PLAN_DONE } from "@/lib/constants";
+import { GeoMap } from "@/components/GeoMap";
 import { STATS_VISIBILITY_KEY, parseStatsSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +68,23 @@ export default async function ProjectStatsPage({
   const showInfo = show.info;
 
   const hasLocation = !!(plot.address || plot.latitude != null || plot.mapUrl);
+
+  // Xarita uchun geometriyalar: loyiha (ko'k) + lotlar (holat bo'yicha rangli)
+  const geoFeatures: { geojson: string; color: string; label: string }[] = [];
+  if (plot.geoJson) {
+    geoFeatures.push({ geojson: plot.geoJson, color: "#2563eb", label: plot.projectName });
+  }
+  for (const l of plot.lots) {
+    if (l.geoJson) {
+      const c =
+        l.auctionStatus === "G'olib aniqlangan"
+          ? "#10b981"
+          : l.auctionStatus === "Auksionda"
+          ? "#f59e0b"
+          : "#ef4444";
+      geoFeatures.push({ geojson: l.geoJson, color: c, label: `${l.number || "Lot"} — ${tv(l.auctionStatus)}` });
+    }
+  }
 
   const actual = plotTotalArea(plot);
   const decree = plot.areaDecree ?? 0;
@@ -167,6 +185,22 @@ export default async function ProjectStatsPage({
           ) : null}
         </dl>
       </Card>
+      ) : null}
+
+      {/* Xaritada joylashuv */}
+      {showInfo && inf.map ? (
+        <Card>
+          <CardHeader title={t("map.section")} />
+          <div className="space-y-3 p-4">
+            <GeoMap features={geoFeatures} />
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: "#2563eb" }} /> {t("proj.name")}</span>
+              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: "#ef4444" }} /> {tv("Qo'yilmagan")}</span>
+              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: "#f59e0b" }} /> {tv("Auksionda")}</span>
+              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: "#10b981" }} /> {tv("G'olib aniqlangan")}</span>
+            </div>
+          </div>
+        </Card>
       ) : null}
 
       {/* Maydon ko'rsatkichlari */}
@@ -273,6 +307,7 @@ export default async function ProjectStatsPage({
                     <th className="py-1.5 pr-3">{t("proj.auction")}</th>
                     <th className="py-1.5 pr-3">{t("lot.winner")}</th>
                     <th className="py-1.5 pr-3 text-right">{t("lot.startPrice")}</th>
+                    <th className="py-1.5 pr-3 text-right">{t("lot.soldPrice")}</th>
                     <th className="py-1.5">{t("lot.contract")}</th>
                   </tr>
                 </thead>
@@ -288,6 +323,7 @@ export default async function ProjectStatsPage({
                       </td>
                       <td className="py-1.5 pr-3 text-slate-700 dark:text-slate-200">{l.winner || "—"}</td>
                       <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-200">{l.startPrice != null ? l.startPrice.toLocaleString("ru-RU") : "—"}</td>
+                      <td className="py-1.5 pr-3 text-right font-medium text-slate-800 dark:text-slate-100">{l.soldPrice != null ? l.soldPrice.toLocaleString("ru-RU") : "—"}</td>
                       <td className="py-1.5 text-slate-700 dark:text-slate-200">
                         {l.contractNumber || "—"}
                         {l.contractDate ? <span className="text-slate-400"> · {formatDate(l.contractDate)}</span> : null}

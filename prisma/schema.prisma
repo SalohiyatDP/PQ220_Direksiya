@@ -157,6 +157,7 @@ model LandPlot {
   geoOriginalName String? // asl nom
   geoMimeType     String?
   geoSize         Int?
+  geoJson         String? // GeoJSON (xaritada ko'rsatish uchun)
 
   // Loyiha (master reja holati) va lotlar
   masterPlan String @default("Ishlanmagan")
@@ -220,8 +221,16 @@ model Lot {
   winner         String? // g'olib nomi
   auctionDate    DateTime? // auksion sanasi
   startPrice     Float? // boshlang'ich narx
+  soldPrice      Float? // sotilgan (g'olib) narxi
   contractNumber String? // shartnoma raqami
   contractDate   DateTime? // shartnoma sanasi
+
+  // Lot geofayli (SHP zip / KMZ / KML)
+  geoFileName     String?
+  geoOriginalName String?
+  geoMimeType     String?
+  geoSize         Int?
+  geoJson         String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

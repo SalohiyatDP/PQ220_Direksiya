@@ -12,6 +12,7 @@ export const STATS_SECTIONS = [
   "detail",
   "basisTab",
   "projectsTab",
+  "projSummary",
 ] as const;
 
 export type StatsSection = (typeof STATS_SECTIONS)[number];
@@ -26,6 +27,7 @@ export const DEFAULT_STATS_VISIBILITY: StatsVisibility = {
   detail: true,
   basisTab: true,
   projectsTab: true,
+  projSummary: true,
 };
 
 export const STATS_SECTION_LABEL_KEY: Record<StatsSection, string> = {
@@ -37,6 +39,7 @@ export const STATS_SECTION_LABEL_KEY: Record<StatsSection, string> = {
   detail: "settings.sec.detail",
   basisTab: "settings.sec.basisTab",
   projectsTab: "settings.sec.projectsTab",
+  projSummary: "stats.projSummary",
 };
 
 /* --------------------- Umumiy ko'rsatkichlar (kartochkalar) --------------------- */
@@ -130,6 +133,7 @@ export const PROJ_INFO = [
   "tourismType",
   "projectStatus",
   "location",
+  "map",
   "investment",
   "jobs",
   "capacity",
@@ -142,6 +146,7 @@ export const DEFAULT_PROJ_INFO: Record<ProjInfo, boolean> = {
   tourismType: true,
   projectStatus: true,
   location: true,
+  map: true,
   investment: true,
   jobs: true,
   capacity: true,
@@ -153,6 +158,7 @@ export const PROJ_INFO_LABEL_KEY: Record<ProjInfo, string> = {
   tourismType: "proj.tourismType",
   projectStatus: "proj.projectStatus",
   location: "proj.location",
+  map: "map.section",
   investment: "proj.investment",
   jobs: "proj.jobs",
   capacity: "proj.capacity",
@@ -212,6 +218,51 @@ export const PROJ_PROCESS_LABEL_KEY: Record<ProjProcess, string> = {
   documents: "doc.count",
 };
 
+/* --- "Hududlar kesimida" ichidagi ko'rsatkichlar --- */
+export const DISTRICT_ITEMS = ["count", "area"] as const;
+export type DistrictItem = (typeof DISTRICT_ITEMS)[number];
+export const DEFAULT_DISTRICT_ITEMS: Record<DistrictItem, boolean> = { count: true, area: true };
+export const DISTRICT_ITEM_LABEL_KEY: Record<DistrictItem, string> = {
+  count: "col.count",
+  area: "col.area",
+};
+
+/* --- "Batafsil jadval" ustunlari --- */
+export const DETAIL_ITEMS = ["user", "decree", "actual", "diff", "reserve", "allocation"] as const;
+export type DetailItem = (typeof DETAIL_ITEMS)[number];
+export const DEFAULT_DETAIL_ITEMS: Record<DetailItem, boolean> = {
+  user: true,
+  decree: true,
+  actual: true,
+  diff: true,
+  reserve: true,
+  allocation: true,
+};
+export const DETAIL_ITEM_LABEL_KEY: Record<DetailItem, string> = {
+  user: "col.user",
+  decree: "col.decreeArea",
+  actual: "col.actualArea",
+  diff: "col.diff",
+  reserve: "col.reserve",
+  allocation: "col.allocation",
+};
+
+/* --- "Asoslar bo'yicha tahlil" ichidagi ko'rsatkichlar --- */
+export const BASIS_ITEMS = ["objects", "decree", "actual", "processes"] as const;
+export type BasisItem = (typeof BASIS_ITEMS)[number];
+export const DEFAULT_BASIS_ITEMS: Record<BasisItem, boolean> = {
+  objects: true,
+  decree: true,
+  actual: true,
+  processes: true,
+};
+export const BASIS_ITEM_LABEL_KEY: Record<BasisItem, string> = {
+  objects: "stats.totalObjects",
+  decree: "stats.decreeArea",
+  actual: "stats.actualArea",
+  processes: "stats.processStages",
+};
+
 /* ------------------------------ Umumiy shakl ------------------------------ */
 export type StatsSettings = {
   sections: StatsVisibility;
@@ -224,6 +275,9 @@ export type StatsSettings = {
   projArea: Record<ProjArea, boolean>;
   projProcess: Record<ProjProcess, boolean>;
   projInfo: Record<ProjInfo, boolean>;
+  districtItems: Record<DistrictItem, boolean>;
+  detailItems: Record<DetailItem, boolean>;
+  basisItems: Record<BasisItem, boolean>;
 };
 
 export const DEFAULT_STATS_SETTINGS: StatsSettings = {
@@ -237,6 +291,9 @@ export const DEFAULT_STATS_SETTINGS: StatsSettings = {
   projArea: { ...DEFAULT_PROJ_AREA },
   projProcess: { ...DEFAULT_PROJ_PROCESS },
   projInfo: { ...DEFAULT_PROJ_INFO },
+  districtItems: { ...DEFAULT_DISTRICT_ITEMS },
+  detailItems: { ...DEFAULT_DETAIL_ITEMS },
+  basisItems: { ...DEFAULT_BASIS_ITEMS },
 };
 
 // Ma'lumotlar bazasidagi Setting kaliti
@@ -268,6 +325,9 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     projArea: { ...DEFAULT_PROJ_AREA },
     projProcess: { ...DEFAULT_PROJ_PROCESS },
     projInfo: { ...DEFAULT_PROJ_INFO },
+    districtItems: { ...DEFAULT_DISTRICT_ITEMS },
+    detailItems: { ...DEFAULT_DETAIL_ITEMS },
+    basisItems: { ...DEFAULT_BASIS_ITEMS },
   };
   if (!raw) return out;
   try {
@@ -285,6 +345,9 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     copyBooleans(out.projArea, obj.projArea, PROJ_AREA);
     copyBooleans(out.projProcess, obj.projProcess, PROJ_PROCESS);
     copyBooleans(out.projInfo, obj.projInfo, PROJ_INFO);
+    copyBooleans(out.districtItems, obj.districtItems, DISTRICT_ITEMS);
+    copyBooleans(out.detailItems, obj.detailItems, DETAIL_ITEMS);
+    copyBooleans(out.basisItems, obj.basisItems, BASIS_ITEMS);
   } catch {
     /* noto'g'ri JSON — standart qiymatlar */
   }
@@ -304,6 +367,9 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     projArea: { ...DEFAULT_PROJ_AREA },
     projProcess: { ...DEFAULT_PROJ_PROCESS },
     projInfo: { ...DEFAULT_PROJ_INFO },
+    districtItems: { ...DEFAULT_DISTRICT_ITEMS },
+    detailItems: { ...DEFAULT_DETAIL_ITEMS },
+    basisItems: { ...DEFAULT_BASIS_ITEMS },
   };
   if (input && typeof input === "object") {
     const obj = input as Record<string, unknown>;
@@ -317,6 +383,9 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     copyBooleans(out.projArea, obj.projArea, PROJ_AREA);
     copyBooleans(out.projProcess, obj.projProcess, PROJ_PROCESS);
     copyBooleans(out.projInfo, obj.projInfo, PROJ_INFO);
+    copyBooleans(out.districtItems, obj.districtItems, DISTRICT_ITEMS);
+    copyBooleans(out.detailItems, obj.detailItems, DETAIL_ITEMS);
+    copyBooleans(out.basisItems, obj.basisItems, BASIS_ITEMS);
   }
   return out;
 }
@@ -365,14 +434,30 @@ export const SETTINGS_TREE: SettingsNode[] = [
     labelKey: STATS_SECTION_LABEL_KEY.preReserve,
     children: leaf("preReserve", LAND_ITEMS, LAND_ITEM_LABEL_KEY),
   },
-  { group: "sections", key: "byDistrict", labelKey: STATS_SECTION_LABEL_KEY.byDistrict },
-  { group: "sections", key: "detail", labelKey: STATS_SECTION_LABEL_KEY.detail },
-  { group: "sections", key: "basisTab", labelKey: STATS_SECTION_LABEL_KEY.basisTab },
+  {
+    group: "sections",
+    key: "byDistrict",
+    labelKey: STATS_SECTION_LABEL_KEY.byDistrict,
+    children: leaf("districtItems", DISTRICT_ITEMS, DISTRICT_ITEM_LABEL_KEY),
+  },
+  {
+    group: "sections",
+    key: "detail",
+    labelKey: STATS_SECTION_LABEL_KEY.detail,
+    children: leaf("detailItems", DETAIL_ITEMS, DETAIL_ITEM_LABEL_KEY),
+  },
+  {
+    group: "sections",
+    key: "basisTab",
+    labelKey: STATS_SECTION_LABEL_KEY.basisTab,
+    children: leaf("basisItems", BASIS_ITEMS, BASIS_ITEM_LABEL_KEY),
+  },
   {
     group: "sections",
     key: "projectsTab",
     labelKey: STATS_SECTION_LABEL_KEY.projectsTab,
     children: [
+      { group: "sections", key: "projSummary", labelKey: STATS_SECTION_LABEL_KEY.projSummary },
       {
         group: "projectItems",
         key: "basic",

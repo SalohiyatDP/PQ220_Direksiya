@@ -15,12 +15,16 @@
   },
   "dependencies": {
     "@prisma/client": "6.3.1",
+    "@tmcw/togeojson": "5.8.1",
+    "@xmldom/xmldom": "0.8.10",
     "bcryptjs": "2.4.3",
     "clsx": "2.1.1",
     "jose": "5.9.6",
+    "jszip": "3.10.1",
     "next": "15.1.6",
     "react": "19.0.0",
     "react-dom": "19.0.0",
+    "shpjs": "4.0.4",
     "zod": "3.24.1"
   },
   "devDependencies": {

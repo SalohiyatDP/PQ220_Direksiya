@@ -65,8 +65,10 @@ export default async function ProjectDetailPage({
       winner: l.winner,
       auctionDate: di(l.auctionDate),
       startPrice: l.startPrice,
+      soldPrice: l.soldPrice,
       contractNumber: l.contractNumber,
       contractDate: di(l.contractDate),
+      geoName: l.geoOriginalName,
     })),
   };
 

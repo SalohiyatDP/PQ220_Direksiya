@@ -158,6 +158,7 @@ export const lotCreateSchema = z.object({
   winner: strOrNull,
   auctionDate: dateOrNull,
   startPrice: numOrNull,
+  soldPrice: numOrNull,
   contractNumber: strOrNull,
   contractDate: dateOrNull,
 });
@@ -172,6 +173,7 @@ export const lotPatchSchema = z.object({
   winner: strOrNull.optional(),
   auctionDate: dateOrNull.optional(),
   startPrice: numOrNull.optional(),
+  soldPrice: numOrNull.optional(),
   contractNumber: strOrNull.optional(),
   contractDate: dateOrNull.optional(),
 });

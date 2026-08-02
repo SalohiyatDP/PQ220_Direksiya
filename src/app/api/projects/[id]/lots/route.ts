@@ -68,6 +68,7 @@ export async function POST(
       winner: parsed.data.winner,
       auctionDate: parsed.data.auctionDate,
       startPrice: parsed.data.startPrice,
+      soldPrice: parsed.data.soldPrice,
       contractNumber: parsed.data.contractNumber,
       contractDate: parsed.data.contractDate,
     },

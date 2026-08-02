@@ -24,8 +24,10 @@ export interface LotRow {
   winner: string | null;
   auctionDate: string | null;
   startPrice: number | null;
+  soldPrice: number | null;
   contractNumber: string | null;
   contractDate: string | null;
+  geoName: string | null;
 }
 
 export interface ProjectInfo {
@@ -123,6 +125,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
     winner: "",
     auctionDate: "",
     startPrice: "",
+    soldPrice: "",
     contractNumber: "",
     contractDate: "",
   });
@@ -132,6 +135,8 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
   // Lot tahrirlash
   const [editId, setEditId] = useState<number | null>(null);
   const [edit, setEdit] = useState<Record<string, string>>({});
+  const lotGeoRef = useRef<HTMLInputElement>(null);
+  const [lotGeoBusy, setLotGeoBusy] = useState(false);
 
   const lotsEnabled = masterPlan === MASTER_PLAN_DONE;
   const mpLocked = lots.length > 0;
@@ -226,6 +231,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           winner: nl.winner,
           auctionDate: nl.auctionDate,
           startPrice: nl.startPrice,
+          soldPrice: nl.soldPrice,
           contractNumber: nl.contractNumber,
           contractDate: nl.contractDate,
           note: null,
@@ -235,7 +241,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       if (!res.ok) setError(d.error || "Xatolik");
       else {
         setLots((prev) => [...prev, d as LotRow]);
-        setNl({ number: "", area: "", status: AUCTION_STATUSES[0], winner: "", auctionDate: "", startPrice: "", contractNumber: "", contractDate: "" });
+        setNl({ number: "", area: "", status: AUCTION_STATUSES[0], winner: "", auctionDate: "", startPrice: "", soldPrice: "", contractNumber: "", contractDate: "" });
       }
     } catch {
       setError("Server xatosi");
@@ -266,6 +272,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       winner: l.winner ?? "",
       auctionDate: l.auctionDate ?? "",
       startPrice: l.startPrice?.toString() ?? "",
+      soldPrice: l.soldPrice?.toString() ?? "",
       contractNumber: l.contractNumber ?? "",
       contractDate: l.contractDate ?? "",
     });
@@ -276,6 +283,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       winner: edit.winner,
       auctionDate: edit.auctionDate,
       startPrice: edit.startPrice,
+      soldPrice: edit.soldPrice,
       contractNumber: edit.contractNumber,
       contractDate: edit.contractDate,
     });
@@ -283,6 +291,29 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       setLots((cur) => cur.map((l) => (l.id === lotId ? updated : l)));
       setEditId(null);
     }
+  }
+
+  async function uploadLotGeo(lotId: number) {
+    const file = lotGeoRef.current?.files?.[0];
+    if (!file) return;
+    setLotGeoBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`/api/projects/${data.id}/lots/${lotId}/geo`, { method: "POST", body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setLots((cur) => cur.map((l) => (l.id === lotId ? { ...l, geoName: d.geoOriginalName ?? file.name } : l)));
+        if (lotGeoRef.current) lotGeoRef.current.value = "";
+      }
+    } finally {
+      setLotGeoBusy(false);
+    }
+  }
+
+  async function deleteLotGeo(lotId: number) {
+    const res = await fetch(`/api/projects/${data.id}/lots/${lotId}/geo`, { method: "DELETE" });
+    if (res.ok) setLots((cur) => cur.map((l) => (l.id === lotId ? { ...l, geoName: null } : l)));
   }
 
   async function deleteLot(lotId: number) {
@@ -518,6 +549,10 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                                   <Input value={edit.startPrice} inputMode="decimal" onChange={(e) => setEdit((s) => ({ ...s, startPrice: e.target.value }))} />
                                 </div>
                                 <div>
+                                  <label className={fieldLabel}>{t("lot.soldPrice")}</label>
+                                  <Input value={edit.soldPrice} inputMode="decimal" onChange={(e) => setEdit((s) => ({ ...s, soldPrice: e.target.value }))} />
+                                </div>
+                                <div>
                                   <label className={fieldLabel}>{t("lot.contractNumber")}</label>
                                   <Input value={edit.contractNumber} onChange={(e) => setEdit((s) => ({ ...s, contractNumber: e.target.value }))} />
                                 </div>
@@ -527,6 +562,20 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                                 </div>
                                 <div className="flex items-end">
                                   <Button size="sm" onClick={() => saveEdit(l.id)}>{t("common.save")}</Button>
+                                </div>
+                              </div>
+                              {/* Lot geofayli */}
+                              <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+                                <label className={fieldLabel}>{t("lot.geo")}</label>
+                                {l.geoName ? (
+                                  <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+                                    <a href={`/api/projects/${data.id}/lots/${l.id}/geo`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">📍 {l.geoName}</a>
+                                    <button onClick={() => deleteLotGeo(l.id)} className="text-xs text-red-600 hover:underline dark:text-red-400">{t("common.delete")}</button>
+                                  </div>
+                                ) : null}
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <input ref={editId === l.id ? lotGeoRef : undefined} type="file" accept={ALLOWED_GEO_EXTENSIONS.join(",")} className="text-xs text-slate-600 file:mr-2 file:rounded file:border-0 file:bg-brand-600 file:px-2 file:py-1 file:text-white dark:text-slate-300" />
+                                  <Button size="sm" onClick={() => uploadLotGeo(l.id)} disabled={lotGeoBusy}>{lotGeoBusy ? t("common.saving") : t("geo.upload")}</Button>
                                 </div>
                               </div>
                             </td>
@@ -568,6 +617,10 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                 <div>
                   <label className={fieldLabel}>{t("lot.startPrice")}</label>
                   <Input value={nl.startPrice} inputMode="decimal" onChange={(e) => setNlF("startPrice", e.target.value)} />
+                </div>
+                <div>
+                  <label className={fieldLabel}>{t("lot.soldPrice")}</label>
+                  <Input value={nl.soldPrice} inputMode="decimal" onChange={(e) => setNlF("soldPrice", e.target.value)} />
                 </div>
                 <div>
                   <label className={fieldLabel}>{t("lot.contractNumber")}</label>

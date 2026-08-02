@@ -5,6 +5,7 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireAdmin, isResponse } from "@/lib/current-user";
 import { ensureUploadDir, getFilePath } from "@/lib/storage";
+import { parseGeoToGeoJson } from "@/lib/geo";
 import {
   ALLOWED_GEO_EXTENSIONS,
   ALLOWED_GEO_MIME,
@@ -110,6 +111,9 @@ export async function POST(
   const buffer = Buffer.from(await file.arrayBuffer());
   await fs.writeFile(path.join(dir, fileName), buffer);
 
+  // GeoJSON'ga aylantirishga urinamiz (xaritada ko'rsatish uchun)
+  const geoJson = await parseGeoToGeoJson(buffer, finalExt);
+
   // Eski faylni o'chiramiz
   if (plot.geoFileName) {
     await fs.unlink(getFilePath(plot.geoFileName)).catch(() => {});
@@ -122,6 +126,7 @@ export async function POST(
       geoOriginalName: file.name,
       geoMimeType: file.type || "application/octet-stream",
       geoSize: file.size,
+      geoJson,
     },
     select: {
       geoOriginalName: true,
@@ -129,7 +134,7 @@ export async function POST(
       geoSize: true,
     },
   });
-  return NextResponse.json(updated, { status: 201 });
+  return NextResponse.json({ ...updated, hasGeoJson: !!geoJson }, { status: 201 });
 }
 
 // Geofaylni o'chirish — faqat ADMIN
@@ -157,6 +162,7 @@ export async function DELETE(
       geoOriginalName: null,
       geoMimeType: null,
       geoSize: null,
+      geoJson: null,
     },
   });
   return NextResponse.json({ ok: true });
