@@ -27,17 +27,6 @@ export default async function UsersPage() {
     createdAt: u.createdAt.toISOString(),
   }));
 
-  return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-800">
-          Foydalanuvchilar
-        </h1>
-        <p className="text-sm text-slate-500">
-          Hisobot yurituvchi va ko'ruvchilarni boshqarish
-        </p>
-      </div>
-      <UsersManager initialUsers={initialUsers} currentUserId={user.sub} />
-    </div>
-  );
+  // Sarlavha UsersManager ichida chiqadi (bu yerda takrorlamaymiz)
+  return <UsersManager initialUsers={initialUsers} currentUserId={user.sub} />;
 }

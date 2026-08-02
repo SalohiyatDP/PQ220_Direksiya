@@ -190,6 +190,7 @@ export default async function DashboardPage() {
   }
   const basisGroups = Array.from(basisMap.entries())
     .map(([key, items]) => ({
+      id: key,
       name:
         key === "none"
           ? "— Asos ko'rsatilmagan —"

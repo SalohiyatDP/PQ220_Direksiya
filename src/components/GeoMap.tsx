@@ -1,28 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import "leaflet/dist/leaflet.css";
 import { useLang } from "@/components/Providers";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-
-let googlePromise: Promise<any> | null = null;
-function loadGoogle(): Promise<any> {
-  const w = window as any;
-  if (w.google?.maps) return Promise.resolve(w.google);
-  if (googlePromise) return googlePromise;
-  googlePromise = new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${KEY}&v=weekly`;
-    s.async = true;
-    s.defer = true;
-    s.onload = () => resolve((window as any).google);
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
-  return googlePromise;
-}
 
 export interface GeoFeature {
   geojson: string;
@@ -32,97 +14,114 @@ export interface GeoFeature {
 
 export function GeoMap({
   features,
-  height = 400,
+  height = 420,
 }: {
   features: GeoFeature[];
   height?: number;
 }) {
   const { t } = useLang();
   const ref = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const mapRef = useRef<any>(null);
+  const [empty, setEmpty] = useState(false);
 
   useEffect(() => {
-    if (!KEY || features.length === 0) return;
+    if (features.length === 0) {
+      setEmpty(true);
+      return;
+    }
     let cancelled = false;
-    loadGoogle()
-      .then((google) => {
-        if (cancelled || !ref.current) return;
-        const map = new google.maps.Map(ref.current, {
-          center: { lat: 41.0, lng: 71.6 },
-          zoom: 9,
-          mapTypeId: "hybrid",
-          streetViewControl: false,
+
+    (async () => {
+      const L = (await import("leaflet")).default;
+      if (cancelled || !ref.current) return;
+
+      // Avvalgi xaritani tozalaymiz (strict mode / qayta render)
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+
+      const map = L.map(ref.current, { scrollWheelZoom: true });
+      mapRef.current = map;
+
+      const google = (lyrs: string) =>
+        L.tileLayer(`https://{s}.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`, {
+          subdomains: ["mt0", "mt1", "mt2", "mt3"],
+          maxZoom: 21,
+          attribution: "&copy; Google",
         });
-        const bounds = new google.maps.LatLngBounds();
-        let any = false;
-        for (const f of features) {
-          let gj: any;
-          try {
-            gj = JSON.parse(f.geojson);
-          } catch {
-            continue;
-          }
-          const layer = new google.maps.Data({ map });
-          try {
-            layer.addGeoJson(gj);
-          } catch {
-            continue;
-          }
-          layer.setStyle({
-            fillColor: f.color,
-            strokeColor: f.color,
-            fillOpacity: 0.25,
-            strokeWeight: 2,
-          });
-          const info = new google.maps.InfoWindow();
-          layer.addListener("click", (e: any) => {
-            info.setPosition(e.latLng);
-            info.setContent(
-              `<div style="font-size:12px;font-weight:600">${f.label}</div>`
-            );
-            info.open(map);
-          });
-          layer.forEach((feat: any) => {
-            const g = feat.getGeometry();
-            if (g) g.forEachLatLng((ll: any) => {
-              bounds.extend(ll);
-              any = true;
-            });
-          });
+      const hybrid = google("y");
+      const baseLayers: Record<string, any> = {
+        "Google (gibrid)": hybrid,
+        "Google (sputnik)": google("s"),
+        "Google (ko'cha)": google("m"),
+        OpenStreetMap: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap",
+        }),
+      };
+      hybrid.addTo(map);
+      L.control.layers(baseLayers).addTo(map);
+
+      const group = L.featureGroup().addTo(map);
+      for (const f of features) {
+        let gj: any;
+        try {
+          gj = JSON.parse(f.geojson);
+        } catch {
+          continue;
         }
-        if (any) map.fitBounds(bounds);
-        setStatus("ready");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
+        const parts = Array.isArray(gj) ? gj : [gj];
+        for (const part of parts) {
+          try {
+            const layer = L.geoJSON(part, {
+              style: {
+                color: f.color,
+                weight: 2,
+                fillColor: f.color,
+                fillOpacity: 0.25,
+              },
+              pointToLayer: (_pt: any, latlng: any) =>
+                L.circleMarker(latlng, { radius: 6, color: f.color, fillColor: f.color, fillOpacity: 0.6 }),
+            });
+            layer.bindTooltip(f.label, { sticky: true });
+            layer.addTo(group);
+          } catch {
+            /* noto'g'ri geometriya — o'tkazamiz */
+          }
+        }
+      }
+
+      const b = group.getBounds();
+      if (b.isValid()) map.fitBounds(b.pad(0.15));
+      else map.setView([41.0, 71.6], 8);
+
+      setTimeout(() => map.invalidateSize(), 200);
+    })();
+
     return () => {
       cancelled = true;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
     };
   }, [features]);
 
-  const box =
-    "rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400";
-
-  if (!KEY) return <div className={box}>🗺️ {t("map.noKey")}</div>;
-  if (features.length === 0) return <div className={box}>🗺️ {t("map.noData")}</div>;
+  if (empty) {
+    return (
+      <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-400">
+        🗺️ {t("map.noData")}
+      </div>
+    );
+  }
 
   return (
     <div
-      className="relative overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700"
+      className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700"
       style={{ height }}
     >
       <div ref={ref} className="h-full w-full" />
-      {status === "loading" ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-50/70 text-sm text-slate-400 dark:bg-slate-900/70">
-          {t("common.loading")}
-        </div>
-      ) : null}
-      {status === "error" ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-50/70 text-sm text-red-500 dark:bg-slate-900/70">
-          {t("map.error")}
-        </div>
-      ) : null}
     </div>
   );
 }

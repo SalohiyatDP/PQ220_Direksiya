@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, CardHeader, Button } from "@/components/ui";
 import {
   SETTINGS_TREE,
+  buildBasisChildren,
   type SettingsNode,
   type StatsSettings,
 } from "@/lib/settings";
@@ -11,7 +12,13 @@ import { useLang } from "@/components/Providers";
 
 const nodeId = (n: SettingsNode) => `${n.group}.${n.key}`;
 
-export function SettingsManager({ initial }: { initial: StatsSettings }) {
+export function SettingsManager({
+  initial,
+  bases = [],
+}: {
+  initial: StatsSettings;
+  bases?: { id: string; name: string }[];
+}) {
   const { t } = useLang();
   const [settings, setSettings] = useState<StatsSettings>(initial);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -19,8 +26,17 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const getVal = (n: SettingsNode): boolean =>
-    (settings[n.group] as Record<string, boolean>)[n.key] ?? false;
+  const getVal = (n: SettingsNode): boolean => {
+    const v = (settings[n.group] as Record<string, boolean>)[n.key];
+    // basisVis dinamik — kalit yo'q bo'lsa ko'rsatiladi (true)
+    return v ?? n.group === "basisVis";
+  };
+
+  // basisTab bolalarini dinamik quramiz (asoslar bazadan)
+  const childrenOf = (n: SettingsNode): SettingsNode[] | undefined =>
+    n.group === "sections" && n.key === "basisTab"
+      ? buildBasisChildren(bases)
+      : n.children;
 
   function toggleExpand(id: string) {
     setExpanded((prev) => {
@@ -38,7 +54,7 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
     }));
     setSaved(false);
     // Belgilanganda ichidagilar ko'rinsin (avtomatik ochiladi)
-    if (node.children?.length) {
+    if (childrenOf(node)?.length) {
       const id = nodeId(node);
       setExpanded((prev) => {
         const next = new Set(prev);
@@ -57,9 +73,10 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
     const ids = new Set<string>();
     const walk = (nodes: SettingsNode[]) => {
       for (const n of nodes) {
-        if (n.children?.length) {
+        const ch = childrenOf(n);
+        if (ch?.length) {
           ids.add(nodeId(n));
-          walk(n.children);
+          walk(ch);
         }
       }
     };
@@ -93,7 +110,8 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
   function renderNode(node: SettingsNode, depth: number, parentOn: boolean) {
     const id = nodeId(node);
     const val = getVal(node);
-    const hasChildren = !!node.children?.length;
+    const children = childrenOf(node);
+    const hasChildren = !!children?.length;
     const open = expanded.has(id);
     return (
       <div key={id}>
@@ -137,7 +155,7 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
           </label>
         </div>
         {hasChildren && open
-          ? node.children!.map((c) => renderNode(c, depth + 1, val))
+          ? children!.map((c) => renderNode(c, depth + 1, val))
           : null}
       </div>
     );

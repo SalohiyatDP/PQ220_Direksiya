@@ -136,6 +136,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
   const [editId, setEditId] = useState<number | null>(null);
   const [edit, setEdit] = useState<Record<string, string>>({});
   const lotGeoRef = useRef<HTMLInputElement>(null);
+  const addGeoRef = useRef<HTMLInputElement>(null);
   const [lotGeoBusy, setLotGeoBusy] = useState(false);
 
   const lotsEnabled = masterPlan === MASTER_PLAN_DONE;
@@ -240,7 +241,20 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       const d = await res.json().catch(() => ({}));
       if (!res.ok) setError(d.error || "Xatolik");
       else {
-        setLots((prev) => [...prev, d as LotRow]);
+        const created = d as LotRow;
+        setLots((prev) => [...prev, created]);
+        // Add-formda geofayl tanlangan bo'lsa — darhol yuklaymiz
+        const gf = addGeoRef.current?.files?.[0];
+        if (gf) {
+          const gfd = new FormData();
+          gfd.append("file", gf);
+          const gr = await fetch(`/api/projects/${data.id}/lots/${created.id}/geo`, { method: "POST", body: gfd });
+          if (gr.ok) {
+            const gd = await gr.json().catch(() => ({}));
+            setLots((cur) => cur.map((l) => (l.id === created.id ? { ...l, geoName: gd.geoOriginalName ?? gf.name } : l)));
+          }
+          if (addGeoRef.current) addGeoRef.current.value = "";
+        }
         setNl({ number: "", area: "", status: AUCTION_STATUSES[0], winner: "", auctionDate: "", startPrice: "", soldPrice: "", contractNumber: "", contractDate: "" });
       }
     } catch {
@@ -630,6 +644,15 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                   <label className={fieldLabel}>{t("lot.contractDate")}</label>
                   <Input type="date" value={nl.contractDate} onChange={(e) => setNlF("contractDate", e.target.value)} />
                 </div>
+              </div>
+              <div>
+                <label className={fieldLabel}>{t("lot.geo")}</label>
+                <input
+                  ref={addGeoRef}
+                  type="file"
+                  accept={ALLOWED_GEO_EXTENSIONS.join(",")}
+                  className="text-xs text-slate-600 file:mr-2 file:rounded file:border-0 file:bg-brand-600 file:px-2 file:py-1 file:text-white dark:text-slate-300"
+                />
               </div>
               <Button type="submit" disabled={adding}>{adding ? t("common.saving") : `+ ${t("proj.lotAdd")}`}</Button>
             </form>

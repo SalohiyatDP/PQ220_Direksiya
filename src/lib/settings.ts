@@ -278,6 +278,9 @@ export type StatsSettings = {
   districtItems: Record<DistrictItem, boolean>;
   detailItems: Record<DetailItem, boolean>;
   basisItems: Record<BasisItem, boolean>;
+  // Dinamik: har bir asos bo'yicha ko'rinish. Kalitlar: `b:<id>` va `b:<id>:<item>`.
+  // Kalit yo'q bo'lsa — ko'rsatiladi (default true).
+  basisVis: Record<string, boolean>;
 };
 
 export const DEFAULT_STATS_SETTINGS: StatsSettings = {
@@ -294,7 +297,36 @@ export const DEFAULT_STATS_SETTINGS: StatsSettings = {
   districtItems: { ...DEFAULT_DISTRICT_ITEMS },
   detailItems: { ...DEFAULT_DETAIL_ITEMS },
   basisItems: { ...DEFAULT_BASIS_ITEMS },
+  basisVis: {},
 };
+
+// Asos bo'yicha ko'rinish kaliti (default: ko'rsatiladi)
+export function basisShown(s: StatsSettings, basisId: string): boolean {
+  return s.basisVis[`b:${basisId}`] ?? true;
+}
+export function basisItemShown(
+  s: StatsSettings,
+  basisId: string,
+  item: BasisItem
+): boolean {
+  return s.basisVis[`b:${basisId}:${item}`] ?? true;
+}
+
+// Sozlamalar UI uchun bitta asosning tugunlari (dinamik quriladi)
+export function buildBasisChildren(
+  bases: { id: string; name: string }[]
+): SettingsNode[] {
+  return bases.map((b) => ({
+    group: "basisVis",
+    key: `b:${b.id}`,
+    labelKey: b.name, // xom nom — t() uni o'zgartirmaydi
+    children: BASIS_ITEMS.map((it) => ({
+      group: "basisVis" as SettingsGroup,
+      key: `b:${b.id}:${it}`,
+      labelKey: BASIS_ITEM_LABEL_KEY[it],
+    })),
+  }));
+}
 
 // Ma'lumotlar bazasidagi Setting kaliti
 export const STATS_VISIBILITY_KEY = "stats_visibility";
@@ -328,6 +360,7 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     districtItems: { ...DEFAULT_DISTRICT_ITEMS },
     detailItems: { ...DEFAULT_DETAIL_ITEMS },
     basisItems: { ...DEFAULT_BASIS_ITEMS },
+    basisVis: {},
   };
   if (!raw) return out;
   try {
@@ -348,6 +381,12 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     copyBooleans(out.districtItems, obj.districtItems, DISTRICT_ITEMS);
     copyBooleans(out.detailItems, obj.detailItems, DETAIL_ITEMS);
     copyBooleans(out.basisItems, obj.basisItems, BASIS_ITEMS);
+    if (obj.basisVis && typeof obj.basisVis === "object") {
+      const bv = obj.basisVis as Record<string, unknown>;
+      for (const k of Object.keys(bv)) {
+        if (typeof bv[k] === "boolean") out.basisVis[k] = bv[k] as boolean;
+      }
+    }
   } catch {
     /* noto'g'ri JSON — standart qiymatlar */
   }
@@ -370,6 +409,7 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     districtItems: { ...DEFAULT_DISTRICT_ITEMS },
     detailItems: { ...DEFAULT_DETAIL_ITEMS },
     basisItems: { ...DEFAULT_BASIS_ITEMS },
+    basisVis: {},
   };
   if (input && typeof input === "object") {
     const obj = input as Record<string, unknown>;
@@ -386,6 +426,12 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     copyBooleans(out.districtItems, obj.districtItems, DISTRICT_ITEMS);
     copyBooleans(out.detailItems, obj.detailItems, DETAIL_ITEMS);
     copyBooleans(out.basisItems, obj.basisItems, BASIS_ITEMS);
+    if (obj.basisVis && typeof obj.basisVis === "object") {
+      const bv = obj.basisVis as Record<string, unknown>;
+      for (const k of Object.keys(bv).slice(0, 2000)) {
+        if (typeof bv[k] === "boolean") out.basisVis[k] = bv[k] as boolean;
+      }
+    }
   }
   return out;
 }
@@ -447,10 +493,11 @@ export const SETTINGS_TREE: SettingsNode[] = [
     children: leaf("detailItems", DETAIL_ITEMS, DETAIL_ITEM_LABEL_KEY),
   },
   {
+    // Bolalar (asos nomlari va ular ichidagi ko'rsatkichlar) SettingsManager'da
+    // dinamik quriladi (buildBasisChildren) — chunki asoslar bazadan olinadi.
     group: "sections",
     key: "basisTab",
     labelKey: STATS_SECTION_LABEL_KEY.basisTab,
-    children: leaf("basisItems", BASIS_ITEMS, BASIS_ITEM_LABEL_KEY),
   },
   {
     group: "sections",

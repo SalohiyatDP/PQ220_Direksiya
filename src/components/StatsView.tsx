@@ -11,6 +11,8 @@ import {
   DEFAULT_STATS_SETTINGS,
   PROCESS_ITEMS,
   LAND_ITEMS,
+  basisShown,
+  basisItemShown,
   type StatsSettings,
   type StatCard,
 } from "@/lib/settings";
@@ -60,6 +62,7 @@ export interface StatsData {
     }[];
   }[];
   basisGroups: {
+    id: string;
     name: string;
     totalObjects: number;
     decreeSum: number;
@@ -607,17 +610,17 @@ export function StatsView({
               {t("common.noData")}
             </div>
           ) : (
-            data.basisGroups.map((b, bi) => (
+            data.basisGroups.filter((b) => basisShown(settings, b.id)).map((b, bi) => (
               <div key={bi} className="ui-card border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-base font-semibold text-slate-800 dark:text-white">{b.name}</h3>
                   <div className="flex flex-wrap gap-4 text-sm">
-                    {settings.basisItems.objects ? <span className="text-slate-500 dark:text-slate-400">{t("stats.totalObjects")}: <b className="text-slate-800 dark:text-slate-100">{b.totalObjects}</b></span> : null}
-                    {settings.basisItems.decree ? <span className="text-slate-500 dark:text-slate-400">{t("stats.decreeArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.decreeSum)}</b></span> : null}
-                    {settings.basisItems.actual ? <span className="text-slate-500 dark:text-slate-400">{t("stats.actualArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.actualSum)}</b></span> : null}
+                    {basisItemShown(settings, b.id, "objects") ? <span className="text-slate-500 dark:text-slate-400">{t("stats.totalObjects")}: <b className="text-slate-800 dark:text-slate-100">{b.totalObjects}</b></span> : null}
+                    {basisItemShown(settings, b.id, "decree") ? <span className="text-slate-500 dark:text-slate-400">{t("stats.decreeArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.decreeSum)}</b></span> : null}
+                    {basisItemShown(settings, b.id, "actual") ? <span className="text-slate-500 dark:text-slate-400">{t("stats.actualArea")}: <b className="text-slate-800 dark:text-slate-100">{fa(b.actualSum)}</b></span> : null}
                   </div>
                 </div>
-                {settings.basisItems.processes ? (
+                {basisItemShown(settings, b.id, "processes") ? (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {b.processes
                     .filter((_, i) => settings.processes[PROCESS_ITEMS[i]])

@@ -11,10 +11,16 @@ export default async function SettingsPage() {
   if (!user) redirect("/login");
   if (user.role !== "ADMIN") redirect("/");
 
-  const row = await prisma.setting.findUnique({
-    where: { key: STATS_VISIBILITY_KEY },
-  });
+  const [row, dbBases] = await Promise.all([
+    prisma.setting.findUnique({ where: { key: STATS_VISIBILITY_KEY } }),
+    prisma.basis.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  ]);
   const initial = parseStatsSettings(row?.value);
 
-  return <SettingsManager initial={initial} />;
+  const bases = [
+    { id: "none", name: "— Asos ko'rsatilmagan —" },
+    ...dbBases.map((b) => ({ id: String(b.id), name: b.name })),
+  ];
+
+  return <SettingsManager initial={initial} bases={bases} />;
 }
