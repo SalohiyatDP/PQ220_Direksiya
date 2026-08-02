@@ -8,6 +8,8 @@ import { statusKind } from "@/lib/constants";
 import { printHtml } from "@/lib/export";
 import {
   DEFAULT_STATS_SETTINGS,
+  PROCESS_ITEMS,
+  LAND_ITEMS,
   type StatsSettings,
   type StatCard,
 } from "@/lib/settings";
@@ -294,7 +296,10 @@ export function StatsView({
         )
         .join("")}</table>`;
     const generalProc = visibility.processes
-      ? data.processes.map(procTable).join("")
+      ? data.processes
+          .filter((_, i) => settings.processes[PROCESS_ITEMS[i]])
+          .map(procTable)
+          .join("")
       : "";
     const districtsHtml = visibility.byDistrict
       ? `<h2>${esc(t("stats.byDistrict"))}</h2><table><tr><th>${esc(
@@ -384,15 +389,17 @@ export function StatsView({
               </h2>
               <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">{t("stats.processHint")}</p>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {data.processes.map((p, i) => (
-                  <Panel key={i} title={t(p.titleKey)}>
-                    {p.rows.length === 0 ? (
-                      <div className="py-6 text-center text-sm text-slate-400">{t("common.noData")}</div>
-                    ) : (
-                      <ProcessDonut rows={p.rows} />
-                    )}
-                  </Panel>
-                ))}
+                {data.processes
+                  .filter((_, i) => settings.processes[PROCESS_ITEMS[i]])
+                  .map((p, i) => (
+                    <Panel key={i} title={t(p.titleKey)}>
+                      {p.rows.length === 0 ? (
+                        <div className="py-6 text-center text-sm text-slate-400">{t("common.noData")}</div>
+                      ) : (
+                        <ProcessDonut rows={p.rows} />
+                      )}
+                    </Panel>
+                  ))}
               </div>
             </div>
           ) : null}
@@ -401,12 +408,12 @@ export function StatsView({
             <div className={`grid grid-cols-1 gap-4 ${analyticsGrid}`}>
               {visibility.landTypes ? (
                 <Panel title={t("stats.landTypesArea")}>
-                  <HBarList items={data.landTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
+                  <HBarList items={data.landTypes.filter((_, i) => settings.landTypes[LAND_ITEMS[i]]).map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
                 </Panel>
               ) : null}
               {visibility.preReserve ? (
                 <Panel title={t("stats.preReserve")}>
-                  <HBarList items={data.preTypes.map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
+                  <HBarList items={data.preTypes.filter((_, i) => settings.preReserve[LAND_ITEMS[i]]).map((x) => ({ label: tv(x.label), value: x.area, sub: fa(x.area) }))} />
                   {ccNotes.length > 0 ? (
                     <div className="mt-3 border-t border-slate-100 pt-2 dark:border-slate-800">
                       <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -557,7 +564,9 @@ export function StatsView({
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  {b.processes.map((p, i) => (
+                  {b.processes
+                    .filter((_, i) => settings.processes[PROCESS_ITEMS[i]])
+                    .map((p, i) => (
                     <div key={i} className="rounded-xl border border-slate-100 p-3 dark:border-slate-800">
                       <h4 className="mb-2 text-sm font-medium text-slate-600 dark:text-slate-300">{t(p.titleKey)}</h4>
                       {p.rows.length === 0 ? (

@@ -11,9 +11,12 @@ import { useRouter } from "next/navigation";
 import {
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
+  DEFAULT_ACCENT,
+  ACCENT_COOKIE,
   t as translate,
   tv as translateVal,
   type Locale,
+  type Accent,
 } from "@/lib/i18n";
 
 type Theme = "light" | "dark";
@@ -21,6 +24,8 @@ type Theme = "light" | "dark";
 interface ThemeCtx {
   theme: Theme;
   toggleTheme: () => void;
+  accent: Accent;
+  setAccent: (a: Accent) => void;
 }
 interface LangCtx {
   locale: Locale;
@@ -32,6 +37,8 @@ interface LangCtx {
 const ThemeContext = createContext<ThemeCtx>({
   theme: "light",
   toggleTheme: () => {},
+  accent: DEFAULT_ACCENT,
+  setAccent: () => {},
 });
 const LangContext = createContext<LangCtx>({
   locale: DEFAULT_LOCALE,
@@ -52,17 +59,25 @@ function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle("dark", theme === "dark");
 }
 
+function applyAccent(accent: Accent) {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.accent = accent;
+}
+
 export function Providers({
   children,
   initialLocale,
   initialTheme,
+  initialAccent,
 }: {
   children: React.ReactNode;
   initialLocale: Locale;
   initialTheme: Theme;
+  initialAccent: Accent;
 }) {
   const router = useRouter();
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [accent, setAccentState] = useState<Accent>(initialAccent);
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   useEffect(() => {
@@ -73,9 +88,19 @@ export function Providers({
     document.cookie = `theme=${theme}; path=/; max-age=31536000`;
   }, [theme]);
 
+  useEffect(() => {
+    applyAccent(accent);
+    try {
+      localStorage.setItem(ACCENT_COOKIE, accent);
+    } catch {}
+    document.cookie = `${ACCENT_COOKIE}=${accent}; path=/; max-age=31536000`;
+  }, [accent]);
+
   const toggleTheme = useCallback(() => {
     setTheme((t) => (t === "dark" ? "light" : "dark"));
   }, []);
+
+  const setAccent = useCallback((a: Accent) => setAccentState(a), []);
 
   const setLocale = useCallback(
     (l: Locale) => {
@@ -100,7 +125,7 @@ export function Providers({
   );
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, accent, setAccent }}>
       <LangContext.Provider value={{ locale, setLocale, t, tv }}>
         {children}
       </LangContext.Provider>

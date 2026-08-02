@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
-import { getLocale, getServerTheme } from "@/lib/server-i18n";
+import { getLocale, getServerTheme, getServerAccent } from "@/lib/server-i18n";
 
 export const metadata: Metadata = {
   title: "Yer uchastkalari hisobi | Namangan direksiyasi",
@@ -16,23 +16,25 @@ export default async function RootLayout({
 }) {
   const locale = await getLocale();
   const theme = await getServerTheme();
+  const accent = await getServerAccent();
   const lang = locale === "ru" ? "ru" : locale === "en" ? "en" : "uz";
 
   return (
     <html
       lang={lang}
       className={theme === "dark" ? "dark" : ""}
+      data-accent={accent}
       suppressHydrationWarning
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){document.documentElement.classList.toggle('dark',t==='dark');}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){document.documentElement.classList.toggle('dark',t==='dark');}var a=localStorage.getItem('accent');if(a==='blue'||a==='emerald'||a==='violet'||a==='rose'){document.documentElement.dataset.accent=a;}}catch(e){}})();`,
           }}
         />
       </head>
       <body>
-        <Providers initialLocale={locale} initialTheme={theme}>
+        <Providers initialLocale={locale} initialTheme={theme} initialAccent={accent}>
           {children}
         </Providers>
       </body>

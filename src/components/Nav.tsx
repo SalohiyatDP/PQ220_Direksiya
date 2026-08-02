@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { roleLabel } from "@/lib/constants";
-import { LOCALES, type Locale } from "@/lib/i18n";
+import { LOCALES, ACCENT_META, type Locale } from "@/lib/i18n";
 import { useLang, useTheme } from "@/components/Providers";
 import type { SessionPayload } from "@/lib/session";
 
@@ -13,7 +13,7 @@ export function Nav({ user }: { user: SessionPayload }) {
   const pathname = usePathname();
   const router = useRouter();
   const { t, tv, locale, setLocale } = useLang();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, accent, setAccent } = useTheme();
   const [loggingOut, setLoggingOut] = useState(false);
 
   const isAdmin = user.role === "ADMIN";
@@ -88,6 +88,28 @@ export function Nav({ user }: { user: SessionPayload }) {
               </option>
             ))}
           </select>
+
+          {/* Rang temasi (palitra) tanlash */}
+          <div
+            className="hidden items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1.5 sm:flex dark:border-slate-700 dark:bg-slate-800"
+            title={t("accent.label")}
+          >
+            {ACCENT_META.map((a) => (
+              <button
+                key={a.code}
+                onClick={() => setAccent(a.code)}
+                title={t(a.labelKey)}
+                aria-label={t(a.labelKey)}
+                className={cn(
+                  "h-5 w-5 rounded-full ring-offset-1 transition dark:ring-offset-slate-800",
+                  accent === a.code
+                    ? "ring-2 ring-slate-700 dark:ring-white"
+                    : "ring-0 hover:scale-110"
+                )}
+                style={{ backgroundColor: a.swatch }}
+              />
+            ))}
+          </div>
 
           {/* Tema tugmasi */}
           <button

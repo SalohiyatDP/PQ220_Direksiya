@@ -7,11 +7,28 @@ import {
   STATS_SECTION_LABEL_KEY,
   STAT_CARDS,
   STAT_CARD_LABEL_KEY,
+  PROCESS_ITEMS,
+  PROCESS_ITEM_LABEL_KEY,
+  LAND_ITEMS,
+  LAND_ITEM_LABEL_KEY,
   type StatsSettings,
   type StatsSection,
-  type StatCard,
 } from "@/lib/settings";
 import { useLang } from "@/components/Providers";
+
+// Har bir bo'lim uchun ichki (element) sozlamalari
+type SubGroupKey = "cards" | "processes" | "landTypes" | "preReserve";
+const SUB_GROUPS: Partial<
+  Record<
+    StatsSection,
+    { group: SubGroupKey; items: readonly string[]; labelKey: Record<string, string>; subKey: string }
+  >
+> = {
+  cards: { group: "cards", items: STAT_CARDS, labelKey: STAT_CARD_LABEL_KEY, subKey: "settings.cardsSub" },
+  processes: { group: "processes", items: PROCESS_ITEMS, labelKey: PROCESS_ITEM_LABEL_KEY, subKey: "settings.itemsSub" },
+  landTypes: { group: "landTypes", items: LAND_ITEMS, labelKey: LAND_ITEM_LABEL_KEY, subKey: "settings.itemsSub" },
+  preReserve: { group: "preReserve", items: LAND_ITEMS, labelKey: LAND_ITEM_LABEL_KEY, subKey: "settings.itemsSub" },
+};
 
 export function SettingsManager({ initial }: { initial: StatsSettings }) {
   const { t } = useLang();
@@ -24,8 +41,8 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
     setSettings((s) => ({ ...s, sections: { ...s.sections, [key]: checked } }));
     setSaved(false);
   }
-  function toggleCard(key: StatCard, checked: boolean) {
-    setSettings((s) => ({ ...s, cards: { ...s.cards, [key]: checked } }));
+  function toggleItem(group: SubGroupKey, key: string, checked: boolean) {
+    setSettings((s) => ({ ...s, [group]: { ...s[group], [key]: checked } }));
     setSaved(false);
   }
 
@@ -71,34 +88,38 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
           </p>
 
           <div className="space-y-2">
-            {STATS_SECTIONS.map((key) => (
-              <div key={key}>
-                <Checkbox
-                  checked={settings.sections[key]}
-                  onChange={(c) => toggleSection(key, c)}
-                  label={t(STATS_SECTION_LABEL_KEY[key])}
-                />
-                {/* Kartochkalar bo'limi ichida — qaysi ko'rsatkichlar ko'rinishi */}
-                {key === "cards" ? (
-                  <div className="ml-6 mt-2 space-y-2 border-l-2 border-slate-200 pl-4 dark:border-slate-700">
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      {t("settings.cardsSub")}
-                    </p>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {STAT_CARDS.map((ck) => (
-                        <Checkbox
-                          key={ck}
-                          checked={settings.cards[ck]}
-                          disabled={!settings.sections.cards}
-                          onChange={(c) => toggleCard(ck, c)}
-                          label={t(STAT_CARD_LABEL_KEY[ck])}
-                        />
-                      ))}
+            {STATS_SECTIONS.map((key) => {
+              const sub = SUB_GROUPS[key];
+              return (
+                <div key={key}>
+                  <Checkbox
+                    checked={settings.sections[key]}
+                    onChange={(c) => toggleSection(key, c)}
+                    label={t(STATS_SECTION_LABEL_KEY[key])}
+                  />
+                  {sub ? (
+                    <div className="ml-6 mt-2 space-y-2 border-l-2 border-slate-200 pl-4 dark:border-slate-700">
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        {t(sub.subKey)}
+                      </p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {sub.items.map((ik) => (
+                          <Checkbox
+                            key={ik}
+                            checked={
+                              (settings[sub.group] as Record<string, boolean>)[ik]
+                            }
+                            disabled={!settings.sections[key]}
+                            onChange={(c) => toggleItem(sub.group, ik, c)}
+                            label={t(sub.labelKey[ik])}
+                          />
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ) : null}
-              </div>
-            ))}
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
 
           <div className="flex items-center gap-3 pt-2">

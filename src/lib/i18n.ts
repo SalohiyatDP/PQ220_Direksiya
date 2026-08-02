@@ -17,6 +17,26 @@ export function isLocale(v: unknown): v is Locale {
   return v === "uz" || v === "cyr" || v === "ru" || v === "en";
 }
 
+/* --------------------------- Rang temasi (palitra) --------------------------- */
+export const ACCENTS = ["blue", "emerald", "violet", "rose"] as const;
+export type Accent = (typeof ACCENTS)[number];
+export const DEFAULT_ACCENT: Accent = "blue";
+export const ACCENT_COOKIE = "accent";
+
+export function isAccent(v: unknown): v is Accent {
+  return (
+    v === "blue" || v === "emerald" || v === "violet" || v === "rose"
+  );
+}
+
+// Har bir palitra uchun i18n kaliti va namuna rangi (selektor uchun)
+export const ACCENT_META: { code: Accent; labelKey: string; swatch: string }[] = [
+  { code: "blue", labelKey: "accent.blue", swatch: "#2563eb" },
+  { code: "emerald", labelKey: "accent.emerald", swatch: "#059669" },
+  { code: "violet", labelKey: "accent.violet", swatch: "#7c3aed" },
+  { code: "rose", labelKey: "accent.rose", swatch: "#e11d48" },
+];
+
 type Dict = Record<string, string>;
 
 const uz: Dict = {
@@ -32,6 +52,11 @@ const uz: Dict = {
 
   "theme.toLight": "Kunduzgi rejim",
   "theme.toDark": "Tungi rejim",
+  "accent.label": "Rang temasi",
+  "accent.blue": "Ko'k",
+  "accent.emerald": "Yashil",
+  "accent.violet": "Siyohrang",
+  "accent.rose": "Atirgul",
   "lang.label": "Til",
 
   "common.save": "Saqlash",
@@ -194,6 +219,7 @@ const uz: Dict = {
   "settings.sec.basisTab": "Asoslar bo'yicha tahlil",
   "settings.sec.projectsTab": "Loyihalar ro'yxati",
   "settings.cardsSub": "Kartochkalar (qaysi ko'rsatkichlar ko'rinsin)",
+  "settings.itemsSub": "Qaysi elementlar ko'rinsin",
   "land.decisions": "Qarorlar",
   "land.bases": "Asoslar",
   "basis.title": "Asoslar",
@@ -223,6 +249,11 @@ const cyr: Dict = {
 
   "theme.toLight": "Кундузги режим",
   "theme.toDark": "Тунги режим",
+  "accent.label": "Ранг темаси",
+  "accent.blue": "Кўк",
+  "accent.emerald": "Яшил",
+  "accent.violet": "Сиёҳранг",
+  "accent.rose": "Атиргул",
   "lang.label": "Тил",
 
   "common.save": "Сақлаш",
@@ -385,6 +416,7 @@ const cyr: Dict = {
   "settings.sec.basisTab": "Асослар бўйича таҳлил",
   "settings.sec.projectsTab": "Лойиҳалар рўйхати",
   "settings.cardsSub": "Карточкалар (қайси кўрсаткичлар кўринсин)",
+  "settings.itemsSub": "Қайси элементлар кўринсин",
   "land.decisions": "Қарорлар",
   "land.bases": "Асослар",
   "basis.title": "Асослар",
@@ -414,6 +446,11 @@ const ru: Dict = {
 
   "theme.toLight": "Светлый режим",
   "theme.toDark": "Тёмный режим",
+  "accent.label": "Цветовая тема",
+  "accent.blue": "Синий",
+  "accent.emerald": "Зелёный",
+  "accent.violet": "Фиолетовый",
+  "accent.rose": "Розовый",
   "lang.label": "Язык",
 
   "common.save": "Сохранить",
@@ -576,6 +613,7 @@ const ru: Dict = {
   "settings.sec.basisTab": "Анализ по основаниям",
   "settings.sec.projectsTab": "Список проектов",
   "settings.cardsSub": "Карточки (какие показатели отображать)",
+  "settings.itemsSub": "Какие элементы отображать",
   "land.decisions": "Решения",
   "land.bases": "Основания",
   "basis.title": "Основания",
@@ -605,6 +643,11 @@ const en: Dict = {
 
   "theme.toLight": "Light mode",
   "theme.toDark": "Dark mode",
+  "accent.label": "Color theme",
+  "accent.blue": "Blue",
+  "accent.emerald": "Green",
+  "accent.violet": "Violet",
+  "accent.rose": "Rose",
   "lang.label": "Language",
 
   "common.save": "Save",
@@ -767,6 +810,7 @@ const en: Dict = {
   "settings.sec.basisTab": "Analysis by basis",
   "settings.sec.projectsTab": "Projects list",
   "settings.cardsSub": "Cards (which indicators to show)",
+  "settings.itemsSub": "Which items to show",
   "land.decisions": "Decisions",
   "land.bases": "Bases",
   "basis.title": "Bases",

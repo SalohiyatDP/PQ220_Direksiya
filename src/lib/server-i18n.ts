@@ -3,9 +3,13 @@ import {
   DEFAULT_LOCALE,
   isLocale,
   LOCALE_COOKIE,
+  ACCENT_COOKIE,
+  DEFAULT_ACCENT,
+  isAccent,
   t as translate,
   tv as translateVal,
   type Locale,
+  type Accent,
 } from "./i18n";
 
 // Server komponentlarida joriy tilni cookie'dan olish
@@ -18,6 +22,12 @@ export async function getLocale(): Promise<Locale> {
 export async function getServerTheme(): Promise<"light" | "dark"> {
   const c = await cookies();
   return c.get("theme")?.value === "dark" ? "dark" : "light";
+}
+
+export async function getServerAccent(): Promise<Accent> {
+  const c = await cookies();
+  const v = c.get(ACCENT_COOKIE)?.value;
+  return isAccent(v) ? v : DEFAULT_ACCENT;
 }
 
 // Server komponentlari uchun tarjima yordamchilari
