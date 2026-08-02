@@ -105,6 +105,23 @@ export const LAND_ITEM_LABEL_KEY: Record<LandItem, string> = {
   boshqa: "col.boshqa",
 };
 
+/* -------- Loyiha ichidagi (statistik detal) bo'limlar (elementlar) -------- */
+export const PROJECT_ITEMS = ["basic", "area", "processes", "lots"] as const;
+export type ProjectItem = (typeof PROJECT_ITEMS)[number];
+export type ProjectItemVisibility = Record<ProjectItem, boolean>;
+export const DEFAULT_PROJECT_ITEMS: ProjectItemVisibility = {
+  basic: true,
+  area: true,
+  processes: true,
+  lots: true,
+};
+export const PROJECT_ITEM_LABEL_KEY: Record<ProjectItem, string> = {
+  basic: "detail.basic",
+  area: "detail.area",
+  processes: "detail.processes",
+  lots: "proj.lotsSection",
+};
+
 /* ------------------------------ Umumiy shakl ------------------------------ */
 export type StatsSettings = {
   sections: StatsVisibility;
@@ -112,6 +129,7 @@ export type StatsSettings = {
   processes: ProcessItemVisibility;
   landTypes: LandItemVisibility;
   preReserve: LandItemVisibility;
+  projectItems: ProjectItemVisibility;
 };
 
 export const DEFAULT_STATS_SETTINGS: StatsSettings = {
@@ -120,6 +138,7 @@ export const DEFAULT_STATS_SETTINGS: StatsSettings = {
   processes: { ...DEFAULT_PROCESS_ITEMS },
   landTypes: { ...DEFAULT_LAND_ITEMS },
   preReserve: { ...DEFAULT_LAND_ITEMS },
+  projectItems: { ...DEFAULT_PROJECT_ITEMS },
 };
 
 // Ma'lumotlar bazasidagi Setting kaliti
@@ -146,6 +165,7 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     processes: { ...DEFAULT_PROCESS_ITEMS },
     landTypes: { ...DEFAULT_LAND_ITEMS },
     preReserve: { ...DEFAULT_LAND_ITEMS },
+    projectItems: { ...DEFAULT_PROJECT_ITEMS },
   };
   if (!raw) return out;
   try {
@@ -158,6 +178,7 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     copyBooleans(out.processes, obj.processes, PROCESS_ITEMS);
     copyBooleans(out.landTypes, obj.landTypes, LAND_ITEMS);
     copyBooleans(out.preReserve, obj.preReserve, LAND_ITEMS);
+    copyBooleans(out.projectItems, obj.projectItems, PROJECT_ITEMS);
   } catch {
     /* noto'g'ri JSON — standart qiymatlar */
   }
@@ -172,6 +193,7 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     processes: { ...DEFAULT_PROCESS_ITEMS },
     landTypes: { ...DEFAULT_LAND_ITEMS },
     preReserve: { ...DEFAULT_LAND_ITEMS },
+    projectItems: { ...DEFAULT_PROJECT_ITEMS },
   };
   if (input && typeof input === "object") {
     const obj = input as Record<string, unknown>;
@@ -180,6 +202,7 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     copyBooleans(out.processes, obj.processes, PROCESS_ITEMS);
     copyBooleans(out.landTypes, obj.landTypes, LAND_ITEMS);
     copyBooleans(out.preReserve, obj.preReserve, LAND_ITEMS);
+    copyBooleans(out.projectItems, obj.projectItems, PROJECT_ITEMS);
   }
   return out;
 }

@@ -6,6 +6,7 @@ import { getT } from "@/lib/server-i18n";
 import { Card, CardHeader, Badge } from "@/components/ui";
 import { formatArea, plotTotalArea } from "@/lib/utils";
 import { statusKind, MASTER_PLAN_DONE } from "@/lib/constants";
+import { STATS_VISIBILITY_KEY, parseStatsSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -45,14 +46,19 @@ export default async function ProjectStatsPage({
   const pid = Number(id);
   if (!Number.isInteger(pid)) notFound();
 
-  const plot = await prisma.landPlot.findUnique({
-    where: { id: pid },
-    include: {
-      lots: true,
-      _count: { select: { documents: true } },
-    },
-  });
+  const [plot, settingRow] = await Promise.all([
+    prisma.landPlot.findUnique({
+      where: { id: pid },
+      include: {
+        lots: true,
+        _count: { select: { documents: true } },
+      },
+    }),
+    prisma.setting.findUnique({ where: { key: STATS_VISIBILITY_KEY } }),
+  ]);
   if (!plot) notFound();
+
+  const show = parseStatsSettings(settingRow?.value).projectItems;
 
   const actual = plotTotalArea(plot);
   const decree = plot.areaDecree ?? 0;
@@ -88,6 +94,7 @@ export default async function ProjectStatsPage({
       </div>
 
       {/* Asosiy ma'lumotlar */}
+      {show.basic ? (
       <Card>
         <CardHeader title={t("detail.basic")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -101,8 +108,10 @@ export default async function ProjectStatsPage({
           />
         </dl>
       </Card>
+      ) : null}
 
       {/* Maydon ko'rsatkichlari */}
+      {show.area ? (
       <Card>
         <CardHeader title={t("detail.area")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -138,8 +147,10 @@ export default async function ProjectStatsPage({
           </div>
         </dl>
       </Card>
+      ) : null}
 
       {/* Jarayonlar */}
+      {show.processes ? (
       <Card>
         <CardHeader title={t("detail.processes")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -159,9 +170,10 @@ export default async function ProjectStatsPage({
           <Row label={t("doc.count")} value={plot._count.documents} />
         </dl>
       </Card>
+      ) : null}
 
       {/* Lotlar / auksion */}
-      {lotsEnabled ? (
+      {lotsEnabled && show.lots ? (
         <Card>
           <CardHeader
             title={t("proj.lotsSection")}
