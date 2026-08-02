@@ -1,52 +1,70 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardHeader, Checkbox, Button } from "@/components/ui";
+import { Card, CardHeader, Button } from "@/components/ui";
 import {
-  STATS_SECTIONS,
-  STATS_SECTION_LABEL_KEY,
-  STAT_CARDS,
-  STAT_CARD_LABEL_KEY,
-  PROCESS_ITEMS,
-  PROCESS_ITEM_LABEL_KEY,
-  LAND_ITEMS,
-  LAND_ITEM_LABEL_KEY,
-  PROJECT_ITEMS,
-  PROJECT_ITEM_LABEL_KEY,
+  SETTINGS_TREE,
+  type SettingsNode,
   type StatsSettings,
-  type StatsSection,
 } from "@/lib/settings";
 import { useLang } from "@/components/Providers";
 
-// Har bir bo'lim uchun ichki (element) sozlamalari
-type SubGroupKey = "cards" | "processes" | "landTypes" | "preReserve" | "projectItems";
-const SUB_GROUPS: Partial<
-  Record<
-    StatsSection,
-    { group: SubGroupKey; items: readonly string[]; labelKey: Record<string, string>; subKey: string }
-  >
-> = {
-  cards: { group: "cards", items: STAT_CARDS, labelKey: STAT_CARD_LABEL_KEY, subKey: "settings.cardsSub" },
-  processes: { group: "processes", items: PROCESS_ITEMS, labelKey: PROCESS_ITEM_LABEL_KEY, subKey: "settings.itemsSub" },
-  landTypes: { group: "landTypes", items: LAND_ITEMS, labelKey: LAND_ITEM_LABEL_KEY, subKey: "settings.itemsSub" },
-  preReserve: { group: "preReserve", items: LAND_ITEMS, labelKey: LAND_ITEM_LABEL_KEY, subKey: "settings.itemsSub" },
-  projectsTab: { group: "projectItems", items: PROJECT_ITEMS, labelKey: PROJECT_ITEM_LABEL_KEY, subKey: "settings.projItemsSub" },
-};
+const nodeId = (n: SettingsNode) => `${n.group}.${n.key}`;
 
 export function SettingsManager({ initial }: { initial: StatsSettings }) {
   const { t } = useLang();
   const [settings, setSettings] = useState<StatsSettings>(initial);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function toggleSection(key: StatsSection, checked: boolean) {
-    setSettings((s) => ({ ...s, sections: { ...s.sections, [key]: checked } }));
-    setSaved(false);
+  const getVal = (n: SettingsNode): boolean =>
+    (settings[n.group] as Record<string, boolean>)[n.key] ?? false;
+
+  function toggleExpand(id: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
-  function toggleItem(group: SubGroupKey, key: string, checked: boolean) {
-    setSettings((s) => ({ ...s, [group]: { ...s[group], [key]: checked } }));
+
+  function handleCheck(node: SettingsNode, checked: boolean) {
+    setSettings((s) => ({
+      ...s,
+      [node.group]: { ...(s[node.group] as Record<string, boolean>), [node.key]: checked },
+    }));
     setSaved(false);
+    // Belgilanganda ichidagilar ko'rinsin (avtomatik ochiladi)
+    if (node.children?.length) {
+      const id = nodeId(node);
+      setExpanded((prev) => {
+        const next = new Set(prev);
+        if (checked) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    }
+  }
+
+  function setAll(open: boolean) {
+    if (!open) {
+      setExpanded(new Set());
+      return;
+    }
+    const ids = new Set<string>();
+    const walk = (nodes: SettingsNode[]) => {
+      for (const n of nodes) {
+        if (n.children?.length) {
+          ids.add(nodeId(n));
+          walk(n.children);
+        }
+      }
+    };
+    walk(SETTINGS_TREE);
+    setExpanded(ids);
   }
 
   async function save() {
@@ -72,6 +90,59 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
     }
   }
 
+  function renderNode(node: SettingsNode, depth: number, parentOn: boolean) {
+    const id = nodeId(node);
+    const val = getVal(node);
+    const hasChildren = !!node.children?.length;
+    const open = expanded.has(id);
+    return (
+      <div key={id}>
+        <div
+          className="flex items-center gap-1.5 rounded-md py-1 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+          style={{ paddingLeft: depth * 22 + 4 }}
+        >
+          {hasChildren ? (
+            <button
+              type="button"
+              onClick={() => toggleExpand(id)}
+              aria-label={open ? "collapse" : "expand"}
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              {open ? "−" : "+"}
+            </button>
+          ) : (
+            <span className="inline-block h-5 w-5 shrink-0" />
+          )}
+          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={val}
+              disabled={!parentOn}
+              onChange={(e) => handleCheck(node, e.target.checked)}
+              className="h-4 w-4 shrink-0 rounded border-slate-300 text-brand-600 focus:ring-brand-500 dark:border-slate-600 dark:bg-slate-900"
+            />
+            <span
+              className={
+                (depth === 0
+                  ? "font-medium text-slate-800 dark:text-slate-100"
+                  : "text-slate-700 dark:text-slate-300") +
+                (parentOn ? "" : " opacity-50")
+              }
+            >
+              {t(node.labelKey)}
+            </span>
+            {hasChildren ? (
+              <span className="text-[11px] text-slate-400">({node.children!.length})</span>
+            ) : null}
+          </label>
+        </div>
+        {hasChildren && open
+          ? node.children!.map((c) => renderNode(c, depth + 1, val))
+          : null}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div>
@@ -84,48 +155,37 @@ export function SettingsManager({ initial }: { initial: StatsSettings }) {
       </div>
 
       <Card>
-        <CardHeader title={t("settings.statsVisibility")} />
-        <div className="space-y-3 p-4">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+        <CardHeader
+          title={t("settings.statsVisibility")}
+          actions={
+            <div className="flex gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setAll(true)}
+                className="rounded border border-slate-300 px-2 py-1 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                {t("settings.expandAll")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAll(false)}
+                className="rounded border border-slate-300 px-2 py-1 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                {t("settings.collapseAll")}
+              </button>
+            </div>
+          }
+        />
+        <div className="space-y-1 p-4">
+          <p className="mb-2 text-sm text-slate-500 dark:text-slate-400">
             {t("settings.statsVisibilityHint")}
           </p>
 
-          <div className="space-y-2">
-            {STATS_SECTIONS.map((key) => {
-              const sub = SUB_GROUPS[key];
-              return (
-                <div key={key}>
-                  <Checkbox
-                    checked={settings.sections[key]}
-                    onChange={(c) => toggleSection(key, c)}
-                    label={t(STATS_SECTION_LABEL_KEY[key])}
-                  />
-                  {sub ? (
-                    <div className="ml-6 mt-2 space-y-2 border-l-2 border-slate-200 pl-4 dark:border-slate-700">
-                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                        {t(sub.subKey)}
-                      </p>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {sub.items.map((ik) => (
-                          <Checkbox
-                            key={ik}
-                            checked={
-                              (settings[sub.group] as Record<string, boolean>)[ik]
-                            }
-                            disabled={!settings.sections[key]}
-                            onChange={(c) => toggleItem(sub.group, ik, c)}
-                            label={t(sub.labelKey[ik])}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {SETTINGS_TREE.map((node) => renderNode(node, 0, true))}
           </div>
 
-          <div className="flex items-center gap-3 pt-2">
+          <div className="flex items-center gap-3 pt-4">
             <Button onClick={save} disabled={saving}>
               {saving ? t("common.saving") : t("common.save")}
             </Button>

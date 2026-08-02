@@ -58,7 +58,11 @@ export default async function ProjectStatsPage({
   ]);
   if (!plot) notFound();
 
-  const show = parseStatsSettings(settingRow?.value).projectItems;
+  const cfg = parseStatsSettings(settingRow?.value);
+  const show = cfg.projectItems;
+  const b = cfg.projBasic;
+  const ar = cfg.projArea;
+  const pr = cfg.projProcess;
 
   const actual = plotTotalArea(plot);
   const decree = plot.areaDecree ?? 0;
@@ -71,11 +75,11 @@ export default async function ProjectStatsPage({
     ["Boshqa yerlar", plot.areaBoshqa],
   ];
 
-  const processes: [string, string | null][] = [
-    ["stats.reserveProcess", plot.reserveStatus],
-    ["stats.allocationProcess", plot.allocationStatus],
-    ["stats.categoryProcess", plot.categoryChangeStatus],
-    ["stats.alloc543Process", plot.alloc543Status],
+  const processes: { key: keyof typeof pr; titleKey: string; value: string | null }[] = [
+    { key: "reserve", titleKey: "stats.reserveProcess", value: plot.reserveStatus },
+    { key: "allocation", titleKey: "stats.allocationProcess", value: plot.allocationStatus },
+    { key: "category", titleKey: "stats.categoryProcess", value: plot.categoryChangeStatus },
+    { key: "alloc543", titleKey: "stats.alloc543Process", value: plot.alloc543Status },
   ];
 
   const lotsEnabled = plot.masterPlan === MASTER_PLAN_DONE;
@@ -98,14 +102,16 @@ export default async function ProjectStatsPage({
       <Card>
         <CardHeader title={t("detail.basic")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-          <Row label={t("col.region")} value={tv(plot.region ?? "") || "—"} />
-          <Row label={t("col.district")} value={tv(plot.district ?? "") || "—"} />
-          <Row label={t("proj.name")} value={plot.projectName} />
-          <Row label={t("col.user")} value={plot.landUser || "—"} />
-          <Row
-            label={t("proj.masterPlan")}
-            value={<Badge color="blue">{tv(plot.masterPlan)}</Badge>}
-          />
+          {b.region ? <Row label={t("col.region")} value={tv(plot.region ?? "") || "—"} /> : null}
+          {b.district ? <Row label={t("col.district")} value={tv(plot.district ?? "") || "—"} /> : null}
+          {b.name ? <Row label={t("proj.name")} value={plot.projectName} /> : null}
+          {b.user ? <Row label={t("col.user")} value={plot.landUser || "—"} /> : null}
+          {b.masterPlan ? (
+            <Row
+              label={t("proj.masterPlan")}
+              value={<Badge color="blue">{tv(plot.masterPlan)}</Badge>}
+            />
+          ) : null}
         </dl>
       </Card>
       ) : null}
@@ -115,16 +121,19 @@ export default async function ProjectStatsPage({
       <Card>
         <CardHeader title={t("detail.area")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-          <Row label={t("stats.decreeArea")} value={fa(decree)} />
-          <Row label={t("stats.actualArea")} value={fa(actual)} />
-          <Row
-            label={t("stats.diff")}
-            value={
-              <span className={farq !== 0 ? "text-amber-600 dark:text-amber-400" : ""}>
-                {fa(farq)}
-              </span>
-            }
-          />
+          {ar.decree ? <Row label={t("stats.decreeArea")} value={fa(decree)} /> : null}
+          {ar.actual ? <Row label={t("stats.actualArea")} value={fa(actual)} /> : null}
+          {ar.diff ? (
+            <Row
+              label={t("stats.diff")}
+              value={
+                <span className={farq !== 0 ? "text-amber-600 dark:text-amber-400" : ""}>
+                  {fa(farq)}
+                </span>
+              }
+            />
+          ) : null}
+          {ar.landTypes ? (
           <div className="px-4 py-3">
             <div className="mb-2 text-sm text-slate-500 dark:text-slate-400">
               {t("stats.landTypesArea")}
@@ -145,6 +154,7 @@ export default async function ProjectStatsPage({
               ))}
             </div>
           </div>
+          ) : null}
         </dl>
       </Card>
       ) : null}
@@ -154,20 +164,24 @@ export default async function ProjectStatsPage({
       <Card>
         <CardHeader title={t("detail.processes")} />
         <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-          {processes.map(([titleKey, value]) => (
-            <Row
-              key={titleKey}
-              label={t(titleKey)}
-              value={
-                value ? (
-                  <Badge color={kindColor(statusKind(value))}>{tv(value)}</Badge>
-                ) : (
-                  "—"
-                )
-              }
-            />
-          ))}
-          <Row label={t("doc.count")} value={plot._count.documents} />
+          {processes
+            .filter((p) => pr[p.key])
+            .map((p) => (
+              <Row
+                key={p.key}
+                label={t(p.titleKey)}
+                value={
+                  p.value ? (
+                    <Badge color={kindColor(statusKind(p.value))}>{tv(p.value)}</Badge>
+                  ) : (
+                    "—"
+                  )
+                }
+              />
+            ))}
+          {pr.documents ? (
+            <Row label={t("doc.count")} value={plot._count.documents} />
+          ) : null}
         </dl>
       </Card>
       ) : null}

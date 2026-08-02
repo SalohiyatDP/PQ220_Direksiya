@@ -122,6 +122,58 @@ export const PROJECT_ITEM_LABEL_KEY: Record<ProjectItem, string> = {
   lots: "proj.lotsSection",
 };
 
+/* --- Loyiha detali: "Asosiy ma'lumotlar" ichidagi qatorlar --- */
+export const PROJ_BASIC = ["region", "district", "name", "user", "masterPlan"] as const;
+export type ProjBasic = (typeof PROJ_BASIC)[number];
+export const DEFAULT_PROJ_BASIC: Record<ProjBasic, boolean> = {
+  region: true,
+  district: true,
+  name: true,
+  user: true,
+  masterPlan: true,
+};
+export const PROJ_BASIC_LABEL_KEY: Record<ProjBasic, string> = {
+  region: "col.region",
+  district: "col.district",
+  name: "proj.name",
+  user: "col.user",
+  masterPlan: "proj.masterPlan",
+};
+
+/* --- Loyiha detali: "Maydon ko'rsatkichlari" ichidagi qatorlar --- */
+export const PROJ_AREA = ["decree", "actual", "diff", "landTypes"] as const;
+export type ProjArea = (typeof PROJ_AREA)[number];
+export const DEFAULT_PROJ_AREA: Record<ProjArea, boolean> = {
+  decree: true,
+  actual: true,
+  diff: true,
+  landTypes: true,
+};
+export const PROJ_AREA_LABEL_KEY: Record<ProjArea, string> = {
+  decree: "stats.decreeArea",
+  actual: "stats.actualArea",
+  diff: "stats.diff",
+  landTypes: "stats.landTypesArea",
+};
+
+/* --- Loyiha detali: "Jarayonlar" ichidagi qatorlar --- */
+export const PROJ_PROCESS = ["reserve", "allocation", "category", "alloc543", "documents"] as const;
+export type ProjProcess = (typeof PROJ_PROCESS)[number];
+export const DEFAULT_PROJ_PROCESS: Record<ProjProcess, boolean> = {
+  reserve: true,
+  allocation: true,
+  category: true,
+  alloc543: true,
+  documents: true,
+};
+export const PROJ_PROCESS_LABEL_KEY: Record<ProjProcess, string> = {
+  reserve: "stats.reserveProcess",
+  allocation: "stats.allocationProcess",
+  category: "stats.categoryProcess",
+  alloc543: "stats.alloc543Process",
+  documents: "doc.count",
+};
+
 /* ------------------------------ Umumiy shakl ------------------------------ */
 export type StatsSettings = {
   sections: StatsVisibility;
@@ -130,6 +182,9 @@ export type StatsSettings = {
   landTypes: LandItemVisibility;
   preReserve: LandItemVisibility;
   projectItems: ProjectItemVisibility;
+  projBasic: Record<ProjBasic, boolean>;
+  projArea: Record<ProjArea, boolean>;
+  projProcess: Record<ProjProcess, boolean>;
 };
 
 export const DEFAULT_STATS_SETTINGS: StatsSettings = {
@@ -139,6 +194,9 @@ export const DEFAULT_STATS_SETTINGS: StatsSettings = {
   landTypes: { ...DEFAULT_LAND_ITEMS },
   preReserve: { ...DEFAULT_LAND_ITEMS },
   projectItems: { ...DEFAULT_PROJECT_ITEMS },
+  projBasic: { ...DEFAULT_PROJ_BASIC },
+  projArea: { ...DEFAULT_PROJ_AREA },
+  projProcess: { ...DEFAULT_PROJ_PROCESS },
 };
 
 // Ma'lumotlar bazasidagi Setting kaliti
@@ -166,6 +224,9 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     landTypes: { ...DEFAULT_LAND_ITEMS },
     preReserve: { ...DEFAULT_LAND_ITEMS },
     projectItems: { ...DEFAULT_PROJECT_ITEMS },
+    projBasic: { ...DEFAULT_PROJ_BASIC },
+    projArea: { ...DEFAULT_PROJ_AREA },
+    projProcess: { ...DEFAULT_PROJ_PROCESS },
   };
   if (!raw) return out;
   try {
@@ -179,6 +240,9 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     copyBooleans(out.landTypes, obj.landTypes, LAND_ITEMS);
     copyBooleans(out.preReserve, obj.preReserve, LAND_ITEMS);
     copyBooleans(out.projectItems, obj.projectItems, PROJECT_ITEMS);
+    copyBooleans(out.projBasic, obj.projBasic, PROJ_BASIC);
+    copyBooleans(out.projArea, obj.projArea, PROJ_AREA);
+    copyBooleans(out.projProcess, obj.projProcess, PROJ_PROCESS);
   } catch {
     /* noto'g'ri JSON — standart qiymatlar */
   }
@@ -194,6 +258,9 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     landTypes: { ...DEFAULT_LAND_ITEMS },
     preReserve: { ...DEFAULT_LAND_ITEMS },
     projectItems: { ...DEFAULT_PROJECT_ITEMS },
+    projBasic: { ...DEFAULT_PROJ_BASIC },
+    projArea: { ...DEFAULT_PROJ_AREA },
+    projProcess: { ...DEFAULT_PROJ_PROCESS },
   };
   if (input && typeof input === "object") {
     const obj = input as Record<string, unknown>;
@@ -203,6 +270,84 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     copyBooleans(out.landTypes, obj.landTypes, LAND_ITEMS);
     copyBooleans(out.preReserve, obj.preReserve, LAND_ITEMS);
     copyBooleans(out.projectItems, obj.projectItems, PROJECT_ITEMS);
+    copyBooleans(out.projBasic, obj.projBasic, PROJ_BASIC);
+    copyBooleans(out.projArea, obj.projArea, PROJ_AREA);
+    copyBooleans(out.projProcess, obj.projProcess, PROJ_PROCESS);
   }
   return out;
 }
+
+
+/* ------------------------------ Sozlamalar daraxti ------------------------------ */
+// Ierarxik (yig'iladigan) sozlamalar UI'ini boshqaradigan tuzilma.
+// Har bir tugun: qaysi guruh + kalitdagi boolean qiymatga bog'lanadi.
+export type SettingsGroup = keyof StatsSettings;
+
+export interface SettingsNode {
+  group: SettingsGroup;
+  key: string;
+  labelKey: string;
+  children?: SettingsNode[];
+}
+
+const leaf = (
+  group: SettingsGroup,
+  keys: readonly string[],
+  labels: Record<string, string>
+): SettingsNode[] => keys.map((k) => ({ group, key: k, labelKey: labels[k] }));
+
+export const SETTINGS_TREE: SettingsNode[] = [
+  {
+    group: "sections",
+    key: "cards",
+    labelKey: STATS_SECTION_LABEL_KEY.cards,
+    children: leaf("cards", STAT_CARDS, STAT_CARD_LABEL_KEY),
+  },
+  {
+    group: "sections",
+    key: "processes",
+    labelKey: STATS_SECTION_LABEL_KEY.processes,
+    children: leaf("processes", PROCESS_ITEMS, PROCESS_ITEM_LABEL_KEY),
+  },
+  {
+    group: "sections",
+    key: "landTypes",
+    labelKey: STATS_SECTION_LABEL_KEY.landTypes,
+    children: leaf("landTypes", LAND_ITEMS, LAND_ITEM_LABEL_KEY),
+  },
+  {
+    group: "sections",
+    key: "preReserve",
+    labelKey: STATS_SECTION_LABEL_KEY.preReserve,
+    children: leaf("preReserve", LAND_ITEMS, LAND_ITEM_LABEL_KEY),
+  },
+  { group: "sections", key: "byDistrict", labelKey: STATS_SECTION_LABEL_KEY.byDistrict },
+  { group: "sections", key: "detail", labelKey: STATS_SECTION_LABEL_KEY.detail },
+  { group: "sections", key: "basisTab", labelKey: STATS_SECTION_LABEL_KEY.basisTab },
+  {
+    group: "sections",
+    key: "projectsTab",
+    labelKey: STATS_SECTION_LABEL_KEY.projectsTab,
+    children: [
+      {
+        group: "projectItems",
+        key: "basic",
+        labelKey: PROJECT_ITEM_LABEL_KEY.basic,
+        children: leaf("projBasic", PROJ_BASIC, PROJ_BASIC_LABEL_KEY),
+      },
+      {
+        group: "projectItems",
+        key: "area",
+        labelKey: PROJECT_ITEM_LABEL_KEY.area,
+        children: leaf("projArea", PROJ_AREA, PROJ_AREA_LABEL_KEY),
+      },
+      {
+        group: "projectItems",
+        key: "processes",
+        labelKey: PROJECT_ITEM_LABEL_KEY.processes,
+        children: leaf("projProcess", PROJ_PROCESS, PROJ_PROCESS_LABEL_KEY),
+      },
+      { group: "projectItems", key: "lots", labelKey: PROJECT_ITEM_LABEL_KEY.lots },
+    ],
+  },
+];
