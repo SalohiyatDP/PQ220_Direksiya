@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
 import { Nav } from "@/components/Nav";
 
@@ -9,8 +8,9 @@ export default async function ProtectedLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Login majburiy emas — statistika ommaga ochiq. Himoyani har bir
+  // sahifa/route o'zi (yoki middleware) amalga oshiradi.
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
 
   return (
     <div className="min-h-screen">

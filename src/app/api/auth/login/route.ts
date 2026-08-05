@@ -52,13 +52,19 @@ export async function POST(req: Request) {
     user: { name: user.name, role: user.role },
   });
 
+  // HTTPS orqali kelgan bo'lsa (reverse-proxy X-Forwarded-Proto: https),
+  // cookie'ni "secure" qilamiz. Localhost/HTTP'da esa oddiy qoladi.
+  const proto =
+    req.headers.get("x-forwarded-proto") ||
+    new URL(req.url).protocol.replace(":", "");
+  const isHttps = proto.split(",")[0].trim() === "https";
+
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_MAX_AGE,
-    // Ilova HTTP (localhost) orqali ham ishlashi uchun secure=false qoldirildi.
-    secure: false,
+    secure: isHttps,
   });
 
   return res;

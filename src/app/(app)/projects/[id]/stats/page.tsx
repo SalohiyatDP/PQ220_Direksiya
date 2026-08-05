@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/current-user";
 import { getT } from "@/lib/server-i18n";
 import { Card, CardHeader, Badge } from "@/components/ui";
 import { formatArea, formatDate, plotTotalArea } from "@/lib/utils";
@@ -39,9 +38,7 @@ export default async function ProjectStatsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
+  // Ommaviy sahifa — login talab qilinmaydi.
   const { t, tv } = await getT();
   const fa = (v: number | null | undefined) => formatArea(v, t("unit.ha"));
 

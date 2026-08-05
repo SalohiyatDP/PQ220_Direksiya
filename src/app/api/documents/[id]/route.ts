@@ -18,15 +18,21 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireUser();
-  if (isResponse(auth)) return auth;
-
   const id = await getId(params);
   if (!id) return NextResponse.json({ error: "Noto'g'ri ID" }, { status: 400 });
 
   const doc = await prisma.document.findUnique({ where: { id } });
   if (!doc)
     return NextResponse.json({ error: "Hujjat topilmadi" }, { status: 404 });
+
+  // Rasm va kadastr hujjatlari ommaviy statistikada ko'rsatiladi — ular
+  // loginsiz ochiladi. Qolgan hujjatlar (qarorlar va h.k.) faqat kirgan
+  // foydalanuvchilarga.
+  const isPublicType = doc.docType === "IMAGE" || doc.docType === "CADASTRE";
+  if (!isPublicType) {
+    const auth = await requireUser();
+    if (isResponse(auth)) return auth;
+  }
 
   let data: Buffer;
   try {

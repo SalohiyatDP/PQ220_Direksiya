@@ -1,0 +1,11 @@
+# Caddy reverse-proxy — avtomatik HTTPS (Let's Encrypt) bilan.
+# Domen .env faylidagi DOMAIN o'zgaruvchisidan olinadi.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:3000
+
+	# Yuklanadigan fayllar (geofayl/rasm) uchun katta hajmga ruxsat
+	request_body {
+		max_size 60MB
+	}
+}

@@ -1,0 +1,45 @@
+# Internetga joylash uchun (HTTPS bilan, Caddy reverse-proxy orqali).
+# Ishga tushirish:
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Oldindan .env faylida DOMAIN, AUTH_SECRET, DEFAULT_ADMIN_PASSWORD belgilangan bo'lsin.
+services:
+  app:
+    build: .
+    container_name: pq220_direksiya
+    environment:
+      DATABASE_URL: "file:/app/data_base/app.db"
+      UPLOAD_DIR: "/app/data_base/uploads"
+      # Majburiy: serverda albatta o'zgartiring (.env fayl orqali)
+      AUTH_SECRET: "${AUTH_SECRET:?AUTH_SECRET .env faylida belgilansin}"
+      DEFAULT_ADMIN_USERNAME: "${DEFAULT_ADMIN_USERNAME:-admin}"
+      DEFAULT_ADMIN_PASSWORD: "${DEFAULT_ADMIN_PASSWORD:?DEFAULT_ADMIN_PASSWORD .env faylida belgilansin}"
+      DEFAULT_ADMIN_NAME: "${DEFAULT_ADMIN_NAME:-Bosh hisobchi}"
+      NODE_ENV: "production"
+    volumes:
+      # BARCHA ma'lumotlar (DB + hujjatlar + rasmlar) shu papkada — zaxira oling!
+      - ./data_base:/app/data_base
+    # Port host'ga chiqarilmaydi — faqat Caddy orqali kiriladi
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: pq220_caddy
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: "${DOMAIN:?DOMAIN .env faylida belgilansin (masalan: hisobot.example.uz)}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

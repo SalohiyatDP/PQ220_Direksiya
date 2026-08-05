@@ -36,8 +36,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string; lotId: string }> }
 ) {
-  const auth = await requireUser();
-  if (isResponse(auth)) return auth;
+  // Ommaviy — lot geofayli statistikada ko'rsatiladi.
   const ids = await getIds(params);
   if (!ids) return NextResponse.json({ error: "Noto'g'ri ID" }, { status: 400 });
 

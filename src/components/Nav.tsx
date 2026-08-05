@@ -9,14 +9,14 @@ import { LOCALES, ACCENT_META, type Locale } from "@/lib/i18n";
 import { useLang, useTheme } from "@/components/Providers";
 import type { SessionPayload } from "@/lib/session";
 
-export function Nav({ user }: { user: SessionPayload }) {
+export function Nav({ user }: { user: SessionPayload | null }) {
   const pathname = usePathname();
   const router = useRouter();
   const { t, tv, locale, setLocale } = useLang();
   const { theme, toggleTheme, accent, setAccent } = useTheme();
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = user?.role === "ADMIN";
 
   const links = [
     { href: "/", label: t("nav.statistics") },
@@ -121,21 +121,32 @@ export function Nav({ user }: { user: SessionPayload }) {
             <span aria-hidden>{theme === "dark" ? "☀️" : "🌙"}</span>
           </button>
 
-          <div className="hidden text-right sm:block">
-            <div className="text-sm font-medium text-slate-800 dark:text-slate-100">
-              {user.name}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
-              {tv(roleLabel(user.role))}
-            </div>
-          </div>
-          <button
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            {loggingOut ? t("nav.loggingOut") : t("nav.logout")}
-          </button>
+          {user ? (
+            <>
+              <div className="hidden text-right sm:block">
+                <div className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                  {user.name}
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  {tv(roleLabel(user.role))}
+                </div>
+              </div>
+              <button
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                {loggingOut ? t("nav.loggingOut") : t("nav.logout")}
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700"
+            >
+              {t("nav.login")}
+            </Link>
+          )}
         </div>
       </div>
 

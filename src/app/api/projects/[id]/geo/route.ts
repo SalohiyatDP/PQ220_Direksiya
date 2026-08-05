@@ -26,8 +26,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireUser();
-  if (isResponse(auth)) return auth;
+  // Ommaviy — geofayl (chegara) statistikada ko'rsatiladi.
   const id = await getId(params);
   if (!id) return NextResponse.json({ error: "Noto'g'ri ID" }, { status: 400 });
 
