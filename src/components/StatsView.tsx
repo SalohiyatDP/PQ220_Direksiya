@@ -318,44 +318,112 @@ export function StatsView({
             )}</td></tr>`
         )
         .join("")}</table>`;
+    const H = (s: string) => `<h2>${esc(s)}</h2>`;
+    const cardsPart = visibility.cards ? cardsHtml : "";
+
+    // Loyihalar bo'yicha umumiy hisobot
+    const ps = data.projectsSummary;
+    const summaryPart =
+      visibility.projectsTab && visibility.projSummary
+        ? `${H(t("stats.projSummary"))}<table><tr><th>${esc(t("stats.sumProjects"))}</th><th>${esc(t("stats.sumLots"))}</th><th>${esc(t("stats.sumPlaced"))}</th><th>${esc(t("stats.sumNotPlaced"))}</th><th>${esc(t("stats.sumSold"))}</th><th class="r">${esc(t("stats.sumTotal"))}</th><th class="r">${esc(t("stats.sumExpected"))}</th></tr><tr><td>${ps.totalProjects}</td><td>${ps.totalLots}</td><td>${ps.placed}</td><td>${ps.notPlaced}</td><td>${ps.sold}</td><td class="r">${esc(ps.sumTotal.toLocaleString("ru-RU"))}</td><td class="r">${esc(ps.sumExpected.toLocaleString("ru-RU"))}</td></tr></table>`
+        : "";
+
+    // Jarayon bosqichlari
     const generalProc = visibility.processes
-      ? data.processes
-          .filter((_, i) => settings.processes[PROCESS_ITEMS[i]])
-          .map(procTable)
-          .join("")
+      ? data.processes.filter((_, i) => settings.processes[PROCESS_ITEMS[i]]).map(procTable).join("")
       : "";
+
+    // Yer turlari / avvaldan zaxirada
+    const typesTable = (title: string, items: { label: string; area: number }[]) =>
+      `${H(title)}<table><tr><th>${esc(t("col.category"))}</th><th class="r">${esc(t("unit.ha"))}</th></tr>${items
+        .map((x) => `<tr><td>${esc(tv(x.label))}</td><td class="r">${esc(fa(x.area))}</td></tr>`)
+        .join("")}</table>`;
+    const landPart = visibility.landTypes
+      ? typesTable(t("stats.landTypesArea"), data.landTypes.filter((_, i) => settings.landTypes[LAND_ITEMS[i]]))
+      : "";
+    const prePart = visibility.preReserve
+      ? typesTable(t("stats.preReserve"), data.preTypes.filter((_, i) => settings.preReserve[LAND_ITEMS[i]])) +
+        (ccNotes.length ? `<div class="muted">${esc(t("stats.ofWhich"))}: ${ccNotes.map(esc).join("; ")}</div>` : "")
+      : "";
+
+    // Hududlar kesimida
+    const dCount = settings.districtItems.count;
+    const dArea = settings.districtItems.area;
     const districtsHtml = visibility.byDistrict
-      ? `<h2>${esc(t("stats.byDistrict"))}</h2><table><tr><th>${esc(
-          t("col.district")
-        )}</th><th class="r">${esc(t("common.pieces"))}</th><th class="r">${esc(t("unit.ha"))}</th></tr>${data.districts
-          .map(
-            (d) =>
-              `<tr><td>${esc(`${d.region ? tv(d.region) + " " : ""}${tv(d.district)}`)}</td><td class="r">${d.count}</td><td class="r">${esc(
-                fa(d.area)
-              )}</td></tr>`
-          )
+      ? `${H(t("stats.byDistrict"))}<table><tr><th>${esc(t("col.district"))}</th>${dCount ? `<th class="r">${esc(t("col.count"))}</th>` : ""}${dArea ? `<th class="r">${esc(t("col.area"))}</th>` : ""}</tr>${data.districts
+          .map((d) => `<tr><td>${esc(`${d.region ? tv(d.region) + " " : ""}${tv(d.district)}`)}</td>${dCount ? `<td class="r">${d.count}</td>` : ""}${dArea ? `<td class="r">${esc(fa(d.area))}</td>` : ""}</tr>`)
           .join("")}</table>`
       : "";
-    const basisHtml = visibility.basisTab
-      ? `<h2>${esc(t("stats.tabBasis"))}</h2><table><tr><th>${esc(t("col.basis"))}</th><th class="r">${esc(
-          t("common.pieces")
-        )}</th><th class="r">${esc(t("stats.decreeArea"))}</th><th class="r">${esc(
-          t("stats.actualArea")
-        )}</th></tr>` +
-        data.basisGroups
-          .map(
-            (b) =>
-              `<tr><td>${esc(b.name)}</td><td class="r">${b.totalObjects}</td><td class="r">${esc(
-                fa(b.decreeSum)
-              )}</td><td class="r">${esc(fa(b.actualSum))}</td></tr>`
-          )
-          .join("") +
-        `</table>`
+
+    // Batafsil jadval (hududlar bo'yicha guruhlangan)
+    const detailPart = visibility.detail
+      ? (() => {
+          const th =
+            `<th>${esc(t("col.object"))}</th>` +
+            (dc.user ? `<th>${esc(t("col.user"))}</th>` : "") +
+            (dc.decree ? `<th class="r">${esc(t("col.decreeArea"))}</th>` : "") +
+            (dc.actual ? `<th class="r">${esc(t("col.actualArea"))}</th>` : "") +
+            (dc.diff ? `<th class="r">${esc(t("col.diff"))}</th>` : "") +
+            (dc.reserve ? `<th>${esc(t("col.reserve"))}</th>` : "") +
+            (dc.allocation ? `<th>${esc(t("col.allocation"))}</th>` : "");
+          const body = data.detail
+            .map((g) => {
+              const head = `<tr class="grp"><td colspan="${detailColSpan}"><b>${esc(`${g.region ? tv(g.region) + " — " : ""}${tv(g.district)}`)}</b> (${g.items.length})</td></tr>`;
+              const rows = g.items
+                .map(
+                  (it) =>
+                    `<tr><td>${esc(it.projectName)}</td>` +
+                    (dc.user ? `<td>${esc(it.landUser)}</td>` : "") +
+                    (dc.decree ? `<td class="r">${esc(fa(it.decree))}</td>` : "") +
+                    (dc.actual ? `<td class="r">${esc(fa(it.actual))}</td>` : "") +
+                    (dc.diff ? `<td class="r">${esc(fa(it.farq))}</td>` : "") +
+                    (dc.reserve ? `<td>${esc(tv(it.reserveStatus))}</td>` : "") +
+                    (dc.allocation ? `<td>${esc(tv(it.allocationStatus))}</td>` : "") +
+                    `</tr>`
+                )
+                .join("");
+              const tot =
+                `<tr class="tot"><td><b>${esc(t("plots.jami"))}</b></td>` +
+                (dc.user ? `<td></td>` : "") +
+                (dc.decree ? `<td class="r"><b>${esc(fa(g.decree))}</b></td>` : "") +
+                (dc.actual ? `<td class="r"><b>${esc(fa(g.actual))}</b></td>` : "") +
+                (dc.diff ? `<td class="r"><b>${esc(fa(g.actual - g.decree))}</b></td>` : "") +
+                (dc.reserve ? `<td></td>` : "") +
+                (dc.allocation ? `<td></td>` : "") +
+                `</tr>`;
+              return head + rows + tot;
+            })
+            .join("");
+          return `${H(t("stats.detailTitle"))}<table><tr>${th}</tr>${body}</table>`;
+        })()
       : "";
-    const cardsPart = visibility.cards ? cardsHtml : "";
-    const html = `<h1>${esc(t("stats.title"))}</h1><div class="muted">${esc(
-      t("stats.subtitle")
-    )} · ${new Date().toLocaleDateString()}</div>${cardsPart}${generalProc}${districtsHtml}${basisHtml}`;
+
+    // Asoslar bo'yicha
+    const basisPart = visibility.basisTab
+      ? `${H(t("stats.tabBasis"))}<table><tr><th>${esc(t("col.basis"))}</th><th class="r">${esc(t("stats.totalObjects"))}</th><th class="r">${esc(t("stats.decreeArea"))}</th><th class="r">${esc(t("stats.actualArea"))}</th></tr>${data.basisGroups
+          .filter((b) => basisShown(settings, b.id))
+          .map((b) => `<tr><td>${esc(b.name)}</td><td class="r">${b.totalObjects}</td><td class="r">${esc(fa(b.decreeSum))}</td><td class="r">${esc(fa(b.actualSum))}</td></tr>`)
+          .join("")}</table>`
+      : "";
+
+    // Loyihalar ro'yxati
+    const projListPart = visibility.projectsTab
+      ? `${H(t("proj.title"))}<table><tr><th>#</th><th>${esc(t("col.region"))}</th><th>${esc(t("col.district"))}</th><th>${esc(t("proj.name"))}</th><th class="r">${esc(t("proj.area"))}</th></tr>${data.projects
+          .map((p, i) => `<tr><td>${i + 1}</td><td>${esc(tv(p.region))}</td><td>${esc(tv(p.district))}</td><td>${esc(p.name)}</td><td class="r">${esc(fa(p.actualArea))}</td></tr>`)
+          .join("")}</table>`
+      : "";
+
+    const html =
+      `<h1>${esc(t("stats.title"))}</h1><div class="muted">${esc(t("stats.subtitle"))} · ${new Date().toLocaleDateString()}</div>` +
+      cardsPart +
+      summaryPart +
+      generalProc +
+      landPart +
+      prePart +
+      districtsHtml +
+      detailPart +
+      basisPart +
+      projListPart;
     printHtml(t("stats.title"), html);
   }
 

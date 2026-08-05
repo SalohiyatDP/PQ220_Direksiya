@@ -101,6 +101,11 @@ export function printHtml(title: string, innerHtml: string) {
     th { background: #eef2ff; }
     td.r, th.r { text-align: right; }
     .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .grp td { background: #eef2ff; font-weight: 600; }
+    .tot td { background: #f2f2f2; }
+    table { page-break-inside: auto; }
+    tr { page-break-inside: avoid; }
+    h2 { page-break-after: avoid; }
   `;
   w.document.write(
     `<html><head><meta charset="utf-8"><title>${esc(
