@@ -28,6 +28,7 @@ export interface LotRow {
   soldPrice: number | null;
   contractNumber: string | null;
   contractDate: string | null;
+  auctionUrl: string | null;
   geoName: string | null;
 }
 
@@ -248,6 +249,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
     soldPrice: "",
     contractNumber: "",
     contractDate: "",
+    auctionUrl: "",
   });
   const [adding, setAdding] = useState(false);
   const setNlF = (k: string, v: string) => setNl((s) => ({ ...s, [k]: v }));
@@ -355,6 +357,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           soldPrice: nl.soldPrice,
           contractNumber: nl.contractNumber,
           contractDate: nl.contractDate,
+          auctionUrl: nl.auctionUrl,
           note: null,
         }),
       });
@@ -375,7 +378,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           }
           if (addGeoRef.current) addGeoRef.current.value = "";
         }
-        setNl({ number: "", area: "", status: AUCTION_STATUSES[0], winner: "", auctionDate: "", startPrice: "", soldPrice: "", contractNumber: "", contractDate: "" });
+        setNl({ number: "", area: "", status: AUCTION_STATUSES[0], winner: "", auctionDate: "", startPrice: "", soldPrice: "", contractNumber: "", contractDate: "", auctionUrl: "" });
       }
     } catch {
       setError("Server xatosi");
@@ -409,6 +412,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       soldPrice: l.soldPrice?.toString() ?? "",
       contractNumber: l.contractNumber ?? "",
       contractDate: l.contractDate ?? "",
+      auctionUrl: l.auctionUrl ?? "",
     });
   }
 
@@ -420,6 +424,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       soldPrice: edit.soldPrice,
       contractNumber: edit.contractNumber,
       contractDate: edit.contractDate,
+      auctionUrl: edit.auctionUrl,
     });
     if (updated) {
       setLots((cur) => cur.map((l) => (l.id === lotId ? updated : l)));
@@ -691,6 +696,11 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                           <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">{l.startPrice != null ? l.startPrice.toLocaleString("ru-RU") : "—"}</td>
                           <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{l.contractNumber || "—"}</td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">
+                            {l.auctionUrl ? (
+                              <a href={l.auctionUrl} target="_blank" rel="noreferrer" className="mr-3 text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400">
+                                🔗 {t("lot.auctionView")}
+                              </a>
+                            ) : null}
                             <button onClick={() => (editId === l.id ? setEditId(null) : startEdit(l))} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
                               {editId === l.id ? t("common.cancel") : t("common.edit")}
                             </button>
@@ -726,6 +736,10 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                                 <div>
                                   <label className={fieldLabel}>{t("lot.contractDate")}</label>
                                   <Input type="date" value={edit.contractDate} onChange={(e) => setEdit((s) => ({ ...s, contractDate: e.target.value }))} />
+                                </div>
+                                <div className="sm:col-span-2 lg:col-span-2">
+                                  <label className={fieldLabel}>{t("lot.auctionUrl")}</label>
+                                  <Input value={edit.auctionUrl} placeholder="https://e-auksion.uz/..." onChange={(e) => setEdit((s) => ({ ...s, auctionUrl: e.target.value }))} />
                                 </div>
                                 <div className="flex items-end">
                                   <Button size="sm" onClick={() => saveEdit(l.id)}>{t("common.save")}</Button>
@@ -797,6 +811,10 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                   <label className={fieldLabel}>{t("lot.contractDate")}</label>
                   <Input type="date" value={nl.contractDate} onChange={(e) => setNlF("contractDate", e.target.value)} />
                 </div>
+              </div>
+              <div>
+                <label className={fieldLabel}>{t("lot.auctionUrl")}</label>
+                <Input value={nl.auctionUrl} placeholder="https://e-auksion.uz/..." onChange={(e) => setNlF("auctionUrl", e.target.value)} />
               </div>
               <div>
                 <label className={fieldLabel}>{t("lot.geo")}</label>

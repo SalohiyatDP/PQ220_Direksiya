@@ -79,6 +79,7 @@ export default async function ProjectDetailPage({
       soldPrice: l.soldPrice,
       contractNumber: l.contractNumber,
       contractDate: di(l.contractDate),
+      auctionUrl: l.auctionUrl,
       geoName: l.geoOriginalName,
     })),
   };

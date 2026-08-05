@@ -374,6 +374,11 @@ export default async function ProjectStatsPage({
                       <td className="py-1.5 text-slate-700 dark:text-slate-200">
                         {l.contractNumber || "—"}
                         {l.contractDate ? <span className="text-slate-400"> · {formatDate(l.contractDate)}</span> : null}
+                        {l.auctionUrl ? (
+                          <a href={l.auctionUrl} target="_blank" rel="noreferrer" className="ml-2 whitespace-nowrap font-medium text-emerald-600 hover:underline dark:text-emerald-400">
+                            🔗 {t("lot.auctionView")}
+                          </a>
+                        ) : null}
                       </td>
                     </tr>
                   ))}

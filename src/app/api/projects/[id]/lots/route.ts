@@ -71,6 +71,7 @@ export async function POST(
       soldPrice: parsed.data.soldPrice,
       contractNumber: parsed.data.contractNumber,
       contractDate: parsed.data.contractDate,
+      auctionUrl: parsed.data.auctionUrl,
     },
   });
   return NextResponse.json(lot, { status: 201 });

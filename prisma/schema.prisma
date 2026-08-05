@@ -221,6 +221,7 @@ model Lot {
   soldPrice      Float? // sotilgan (g'olib) narxi
   contractNumber String? // shartnoma raqami
   contractDate   DateTime? // shartnoma sanasi
+  auctionUrl     String? // E-AUKSION (elektron savdo) havolasi
 
   // Lot geofayli (SHP zip / KMZ / KML)
   geoFileName     String?

@@ -155,6 +155,7 @@ export const lotCreateSchema = z.object({
   soldPrice: numOrNull,
   contractNumber: strOrNull,
   contractDate: dateOrNull,
+  auctionUrl: strOrNull,
 });
 
 export const lotPatchSchema = z.object({
@@ -170,6 +171,7 @@ export const lotPatchSchema = z.object({
   soldPrice: numOrNull.optional(),
   contractNumber: strOrNull.optional(),
   contractDate: dateOrNull.optional(),
+  auctionUrl: strOrNull.optional(),
 });
 
 // Qaror metama'lumotlari (fayl alohida multipart orqali keladi)
