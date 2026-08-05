@@ -42,13 +42,6 @@ const dateOrNull = z.preprocess((v) => {
   return isNaN(d.getTime()) ? null : d;
 }, z.date().nullable());
 
-// Ishorali son yoki null (koordinatalar manfiy bo'lishi mumkin)
-const signedNumOrNull = z.preprocess((v) => {
-  if (v === "" || v === null || v === undefined) return null;
-  const n =
-    typeof v === "number" ? v : parseFloat(String(v).replace(",", "."));
-  return isNaN(n) ? null : n;
-}, z.number().nullable());
 
 export const plotSchema = z.object({
   basisId: intOrNull,
@@ -103,7 +96,14 @@ export const plotSchema = z.object({
 export type PlotInput = z.infer<typeof plotSchema>;
 
 export const documentMetaSchema = z.object({
-  docType: z.enum(["RESERVE", "ALLOCATION", "CATEGORY_CHANGE", "OTHER"]),
+  docType: z.enum([
+    "RESERVE",
+    "ALLOCATION",
+    "CATEGORY_CHANGE",
+    "CADASTRE",
+    "IMAGE",
+    "OTHER",
+  ]),
   title: strOrNull,
   number: strOrNull,
   date: strOrNull,
@@ -122,12 +122,9 @@ export const projectPatchSchema = z.object({
   tourismType: strOrNull.optional(),
   projectStatus: strOrNull.optional(),
   address: strOrNull.optional(),
-  latitude: signedNumOrNull.optional(),
-  longitude: signedNumOrNull.optional(),
-  mapUrl: strOrNull.optional(),
+  cadastreNumber: strOrNull.optional(),
   investment: numOrNull.optional(),
   jobs: intOrNull.optional(),
-  capacity: intOrNull.optional(),
   startDate: dateOrNull.optional(),
   endDate: dateOrNull.optional(),
 });
@@ -139,12 +136,9 @@ export const PROJECT_PATCH_FIELDS = [
   "tourismType",
   "projectStatus",
   "address",
-  "latitude",
-  "longitude",
-  "mapUrl",
+  "cadastreNumber",
   "investment",
   "jobs",
-  "capacity",
   "startDate",
   "endDate",
 ] as const;

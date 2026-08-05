@@ -48,7 +48,7 @@ export default async function ProjectStatsPage({
   const pid = Number(id);
   if (!Number.isInteger(pid)) notFound();
 
-  const [plot, settingRow] = await Promise.all([
+  const [plot, settingRow, docs] = await Promise.all([
     prisma.landPlot.findUnique({
       where: { id: pid },
       include: {
@@ -57,6 +57,11 @@ export default async function ProjectStatsPage({
       },
     }),
     prisma.setting.findUnique({ where: { key: STATS_VISIBILITY_KEY } }),
+    prisma.document.findMany({
+      where: { landPlotId: pid, docType: { in: ["CADASTRE", "IMAGE"] } },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, docType: true, originalName: true },
+    }),
   ]);
   if (!plot) notFound();
 
@@ -68,7 +73,8 @@ export default async function ProjectStatsPage({
   const inf = cfg.projInfo;
   const showInfo = show.info;
 
-  const hasLocation = !!(plot.address || plot.latitude != null || plot.mapUrl);
+  const cadastreDocs = docs.filter((d) => d.docType === "CADASTRE");
+  const images = docs.filter((d) => d.docType === "IMAGE");
 
   // Xarita uchun geometriyalar: loyiha (ko'k) + lotlar (holat bo'yicha rangli).
   // Agar DB'da geoJson bo'lmasa — diskdagi geofayldan qayta o'qiymiz va keshlaymiz.
@@ -158,27 +164,39 @@ export default async function ProjectStatsPage({
           {inf.description && plot.description ? <Row label={t("proj.description")} value={plot.description} /> : null}
           {inf.tourismType && plot.tourismType ? <Row label={t("proj.tourismType")} value={tv(plot.tourismType)} /> : null}
           {inf.projectStatus && plot.projectStatus ? <Row label={t("proj.projectStatus")} value={<Badge color="blue">{tv(plot.projectStatus)}</Badge>} /> : null}
-          {inf.location && hasLocation ? (
+          {inf.address && plot.address ? <Row label={t("proj.address")} value={plot.address} /> : null}
+          {inf.cadastre && plot.cadastreNumber ? <Row label={t("proj.cadastre")} value={plot.cadastreNumber} /> : null}
+          {inf.cadastreDocs && cadastreDocs.length > 0 ? (
             <Row
-              label={t("proj.location")}
+              label={t("proj.cadastreDocs")}
               value={
-                <div className="space-y-0.5">
-                  {plot.address ? <div>{plot.address}</div> : null}
-                  {plot.latitude != null && plot.longitude != null ? (
-                    <div className="text-slate-500 dark:text-slate-400">{plot.latitude}, {plot.longitude}</div>
-                  ) : null}
-                  {plot.mapUrl ? (
-                    <a href={plot.mapUrl} target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:underline dark:text-brand-300">
-                      🗺️ {t("proj.mapUrl")}
+                <div className="space-y-1">
+                  {cadastreDocs.map((d) => (
+                    <a key={d.id} href={`/api/documents/${d.id}`} className="block text-brand-700 hover:underline dark:text-brand-300">
+                      📄 {d.originalName}
                     </a>
-                  ) : null}
+                  ))}
+                </div>
+              }
+            />
+          ) : null}
+          {inf.images && images.length > 0 ? (
+            <Row
+              label={t("proj.images")}
+              value={
+                <div className="flex flex-wrap gap-2">
+                  {images.map((im) => (
+                    <a key={im.id} href={`/api/documents/${im.id}?view=1`} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/documents/${im.id}?view=1`} alt={im.originalName} className="h-20 w-20 rounded border border-slate-200 object-cover dark:border-slate-700" />
+                    </a>
+                  ))}
                 </div>
               }
             />
           ) : null}
           {inf.investment && plot.investment != null ? <Row label={t("proj.investment")} value={plot.investment.toLocaleString("ru-RU")} /> : null}
           {inf.jobs && plot.jobs != null ? <Row label={t("proj.jobs")} value={plot.jobs} /> : null}
-          {inf.capacity && plot.capacity != null ? <Row label={t("proj.capacity")} value={plot.capacity} /> : null}
           {inf.dates && (plot.startDate || plot.endDate) ? (
             <Row
               label={t("proj.dates")}

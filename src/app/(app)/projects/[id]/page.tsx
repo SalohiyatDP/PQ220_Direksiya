@@ -29,6 +29,18 @@ export default async function ProjectDetailPage({
   });
   if (!plot) notFound();
 
+  const docs = await prisma.document.findMany({
+    where: { landPlotId: pid, docType: { in: ["CADASTRE", "IMAGE"] } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, docType: true, originalName: true, mimeType: true, size: true },
+  });
+  const mapDoc = (d: (typeof docs)[number]) => ({
+    id: d.id,
+    originalName: d.originalName,
+    mimeType: d.mimeType,
+    size: d.size,
+  });
+
   const di = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
 
   const data: ProjectDetailData = {
@@ -43,12 +55,9 @@ export default async function ProjectDetailPage({
       tourismType: plot.tourismType,
       projectStatus: plot.projectStatus,
       address: plot.address,
-      latitude: plot.latitude,
-      longitude: plot.longitude,
-      mapUrl: plot.mapUrl,
+      cadastreNumber: plot.cadastreNumber,
       investment: plot.investment,
       jobs: plot.jobs,
-      capacity: plot.capacity,
       startDate: di(plot.startDate),
       endDate: di(plot.endDate),
     },
@@ -56,6 +65,8 @@ export default async function ProjectDetailPage({
       name: plot.geoOriginalName,
       size: plot.geoSize,
     },
+    cadastreDocs: docs.filter((d) => d.docType === "CADASTRE").map(mapDoc),
+    images: docs.filter((d) => d.docType === "IMAGE").map(mapDoc),
     lots: plot.lots.map((l) => ({
       id: l.id,
       number: l.number,

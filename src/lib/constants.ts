@@ -173,6 +173,8 @@ export const DOC_TYPES = [
   { value: "RESERVE", label: "Zaxira qarori" },
   { value: "ALLOCATION", label: "Yer ajratish qarori" },
   { value: "CATEGORY_CHANGE", label: "Toifa o'zgartirish hujjati" },
+  { value: "CADASTRE", label: "Kadastr hujjati" },
+  { value: "IMAGE", label: "Rasm" },
   { value: "OTHER", label: "Boshqa hujjatlar" },
 ] as const;
 
@@ -196,9 +198,25 @@ export const ALLOWED_MIME_TYPES: Record<string, string> = {
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
   "application/msword": ".doc",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+  // Rasmlar
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
 };
 
-export const ALLOWED_EXTENSIONS = [".pdf", ".xls", ".xlsx", ".doc", ".docx"];
+export const ALLOWED_EXTENSIONS = [
+  ".pdf",
+  ".xls",
+  ".xlsx",
+  ".doc",
+  ".docx",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".gif",
+];
 
 export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024; // 20 MB
 

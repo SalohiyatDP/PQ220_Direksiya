@@ -35,14 +35,18 @@ export interface ProjectInfo {
   tourismType: string | null;
   projectStatus: string | null;
   address: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  mapUrl: string | null;
+  cadastreNumber: string | null;
   investment: number | null;
   jobs: number | null;
-  capacity: number | null;
   startDate: string | null;
   endDate: string | null;
+}
+
+export interface DocItem {
+  id: number;
+  originalName: string;
+  mimeType: string;
+  size: number;
 }
 
 export interface ProjectDetailData {
@@ -54,6 +58,8 @@ export interface ProjectDetailData {
   masterPlan: string;
   info: ProjectInfo;
   geo: { name: string | null; size: number | null };
+  cadastreDocs: DocItem[];
+  images: DocItem[];
   lots: LotRow[];
 }
 
@@ -79,18 +85,111 @@ function infoToForm(info: ProjectInfo): Record<string, string> {
     tourismType: info.tourismType ?? "",
     projectStatus: info.projectStatus ?? "",
     address: info.address ?? "",
-    latitude: info.latitude?.toString() ?? "",
-    longitude: info.longitude?.toString() ?? "",
-    mapUrl: info.mapUrl ?? "",
+    cadastreNumber: info.cadastreNumber ?? "",
     investment: info.investment?.toString() ?? "",
     jobs: info.jobs?.toString() ?? "",
-    capacity: info.capacity?.toString() ?? "",
     startDate: info.startDate ?? "",
     endDate: info.endDate ?? "",
   };
 }
 
 const fieldLabel = "mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300";
+
+// Fayllar bo'limi (kadastr hujjatlari yoki rasmlar) — yuklash, ro'yxat, o'chirish
+function FileSection({
+  landPlotId,
+  docType,
+  title,
+  accept,
+  isImage,
+  initial,
+}: {
+  landPlotId: number;
+  docType: string;
+  title: string;
+  accept: string;
+  isImage: boolean;
+  initial: DocItem[];
+}) {
+  const { t } = useLang();
+  const [items, setItems] = useState<DocItem[]>(initial);
+  const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+
+  async function upload() {
+    const file = ref.current?.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("landPlotId", String(landPlotId));
+      fd.append("docType", docType);
+      const res = await fetch("/api/documents", { method: "POST", body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setItems((p) => [
+          ...p,
+          { id: d.id, originalName: d.originalName, mimeType: d.mimeType, size: d.size },
+        ]);
+        if (ref.current) ref.current.value = "";
+      } else {
+        alert(d.error || "Xatolik");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: number) {
+    const res = await fetch(`/api/documents/${id}`, { method: "DELETE" });
+    if (res.ok) setItems((p) => p.filter((x) => x.id !== id));
+  }
+
+  return (
+    <Card>
+      <CardHeader title={title} actions={<Badge color="slate">{items.length}</Badge>} />
+      <div className="space-y-3 p-4">
+        {items.length === 0 ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t("common.noData")}</p>
+        ) : isImage ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {items.map((im) => (
+              <div key={im.id} className="group relative overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/documents/${im.id}?view=1`} alt={im.originalName} className="h-28 w-full object-cover" />
+                <button onClick={() => remove(im.id)} className="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white hover:bg-black/80">✕</button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <ul className="space-y-1">
+            {items.map((d) => (
+              <li key={d.id} className="flex items-center justify-between gap-2 rounded border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-700">
+                <a href={`/api/documents/${d.id}`} className="truncate font-medium text-brand-700 hover:underline dark:text-brand-300">📄 {d.originalName}</a>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="text-xs text-slate-400">{formatFileSize(d.size)}</span>
+                  <button onClick={() => remove(d.id)} className="text-xs font-medium text-red-600 hover:underline dark:text-red-400">✕</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={ref}
+            type="file"
+            accept={accept}
+            className="text-sm text-slate-600 file:mr-2 file:rounded file:border-0 file:bg-brand-600 file:px-2 file:py-1 file:text-white dark:text-slate-300"
+          />
+          <Button size="sm" onClick={upload} disabled={busy}>
+            {busy ? t("common.saving") : t("geo.upload")}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 export function ProjectDetail({ data }: { data: ProjectDetailData }) {
   const { t, tv } = useLang();
@@ -408,17 +507,9 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
             <label className={fieldLabel}>{t("proj.address")}</label>
             <Input value={form.address} onChange={(e) => setF("address", e.target.value)} />
           </div>
-          <div>
-            <label className={fieldLabel}>{t("proj.latitude")}</label>
-            <Input value={form.latitude} inputMode="decimal" placeholder="41.0000" onChange={(e) => setF("latitude", e.target.value)} />
-          </div>
-          <div>
-            <label className={fieldLabel}>{t("proj.longitude")}</label>
-            <Input value={form.longitude} inputMode="decimal" placeholder="71.0000" onChange={(e) => setF("longitude", e.target.value)} />
-          </div>
           <div className="sm:col-span-2">
-            <label className={fieldLabel}>{t("proj.mapUrl")}</label>
-            <Input value={form.mapUrl} placeholder="https://maps.google.com/..." onChange={(e) => setF("mapUrl", e.target.value)} />
+            <label className={fieldLabel}>{t("proj.cadastre")}</label>
+            <Input value={form.cadastreNumber} placeholder="12:34:0567890:0012" onChange={(e) => setF("cadastreNumber", e.target.value)} />
           </div>
           <div>
             <label className={fieldLabel}>{t("proj.investment")}</label>
@@ -427,10 +518,6 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           <div>
             <label className={fieldLabel}>{t("proj.jobs")}</label>
             <Input value={form.jobs} inputMode="numeric" onChange={(e) => setF("jobs", e.target.value)} />
-          </div>
-          <div>
-            <label className={fieldLabel}>{t("proj.capacity")}</label>
-            <Input value={form.capacity} inputMode="numeric" onChange={(e) => setF("capacity", e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -444,6 +531,26 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           </div>
         </div>
       </Card>
+
+      {/* Kadastr hujjatlari */}
+      <FileSection
+        landPlotId={data.id}
+        docType="CADASTRE"
+        title={t("proj.cadastreDocs")}
+        accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+        isImage={false}
+        initial={data.cadastreDocs}
+      />
+
+      {/* Rasmlar */}
+      <FileSection
+        landPlotId={data.id}
+        docType="IMAGE"
+        title={t("proj.images")}
+        accept=".jpg,.jpeg,.png,.webp,.gif"
+        isImage={true}
+        initial={data.images}
+      />
 
       {/* Geofayl (SHP / KMZ) */}
       <Card>

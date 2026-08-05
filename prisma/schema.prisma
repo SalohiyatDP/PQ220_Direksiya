@@ -139,18 +139,15 @@ model LandPlot {
   note String?
 
   // --- Loyiha ma'lumotlari (to'ldiriladigan) ---
-  description   String? // loyiha tavsifi
-  tourismType   String? // turizm yo'nalishi
-  projectStatus String? // loyiha holati (rejalashtirilgan/loyihalash/qurilish/faoliyatda)
-  address       String? // manzil
-  latitude      Float? // kenglik
-  longitude     Float? // uzunlik
-  mapUrl        String? // xarita havolasi
-  investment    Float? // rejalashtirilgan investitsiya (mln so'm)
-  jobs          Int? // ish o'rinlari
-  capacity      Int? // quvvat (o'rin/xona soni)
-  startDate     DateTime? // boshlanish sanasi
-  endDate       DateTime? // rejalashtirilgan tugash sanasi
+  description    String? // loyiha tavsifi
+  tourismType    String? // turizm yo'nalishi
+  projectStatus  String? // loyiha holati (rejalashtirilgan/loyihalash/qurilish/faoliyatda)
+  address        String? // manzil
+  cadastreNumber String? // kadastr raqami
+  investment     Float? // rejalashtirilgan investitsiya (mln so'm)
+  jobs           Int? // ish o'rinlari
+  startDate      DateTime? // boshlanish sanasi
+  endDate        DateTime? // rejalashtirilgan tugash sanasi
 
   // --- Geofayl (SHP zip / KMZ / KML) — chegaralar/joylashuv ---
   geoFileName     String? // serverda saqlangan nom
