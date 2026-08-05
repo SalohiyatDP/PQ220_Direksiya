@@ -15,14 +15,17 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # dev-paketlarni (tailwind, prisma CLI, typescript) o'rnatmaydi va build buziladi.
 # NODE_ENV=production faqat ishga tushirishda (docker-compose) beriladi.
 
-# Bog'liqliklarni o'rnatish (barcha, jumladan dev)
+# Bog'liqliklarni o'rnatish (barcha, jumladan dev).
+# prisma/ ni oldin ko'chiramiz — chunki "postinstall: prisma generate"
+# npm install paytida schema'ni talab qiladi.
 COPY package.json package-lock.json* ./
+COPY prisma ./prisma
 RUN npm install --include=dev
 
 # Loyiha fayllari
 COPY . .
 
-# Prisma clientni generatsiya qilish
+# Prisma clientni qayta generatsiya qilish (kafolat uchun)
 RUN npx prisma generate
 
 # Next.js ilovasini qurish
