@@ -7,6 +7,7 @@ import { Card, CardHeader, Badge } from "@/components/ui";
 import { formatArea, formatDate, plotTotalArea } from "@/lib/utils";
 import { statusKind, MASTER_PLAN_DONE } from "@/lib/constants";
 import { GeoMap } from "@/components/GeoMap";
+import { ImageGallery } from "@/components/ImageGallery";
 import { resolveGeoJson } from "@/lib/geo";
 import { STATS_VISIBILITY_KEY, parseStatsSettings } from "@/lib/settings";
 
@@ -60,7 +61,7 @@ export default async function ProjectStatsPage({
     prisma.document.findMany({
       where: { landPlotId: pid, docType: { in: ["CADASTRE", "IMAGE"] } },
       orderBy: { createdAt: "asc" },
-      select: { id: true, docType: true, originalName: true },
+      select: { id: true, docType: true, originalName: true, mimeType: true },
     }),
   ]);
   if (!plot) notFound();
@@ -75,6 +76,10 @@ export default async function ProjectStatsPage({
 
   const cadastreDocs = docs.filter((d) => d.docType === "CADASTRE");
   const images = docs.filter((d) => d.docType === "IMAGE");
+  const cadNumbersList = (plot.cadastreNumber ?? "")
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   // Xarita uchun geometriyalar: loyiha (ko'k) + lotlar (holat bo'yicha rangli).
   // Agar DB'da geoJson bo'lmasa — diskdagi geofayldan qayta o'qiymiz va keshlaymiz.
@@ -165,35 +170,47 @@ export default async function ProjectStatsPage({
           {inf.tourismType && plot.tourismType ? <Row label={t("proj.tourismType")} value={tv(plot.tourismType)} /> : null}
           {inf.projectStatus && plot.projectStatus ? <Row label={t("proj.projectStatus")} value={<Badge color="blue">{tv(plot.projectStatus)}</Badge>} /> : null}
           {inf.address && plot.address ? <Row label={t("proj.address")} value={plot.address} /> : null}
-          {inf.cadastre && plot.cadastreNumber ? <Row label={t("proj.cadastre")} value={plot.cadastreNumber} /> : null}
-          {inf.cadastreDocs && cadastreDocs.length > 0 ? (
+          {inf.cadastre && cadNumbersList.length > 0 ? (
             <Row
-              label={t("proj.cadastreDocs")}
+              label={t("proj.cadastre")}
               value={
-                <div className="space-y-1">
-                  {cadastreDocs.map((d) => (
-                    <a key={d.id} href={`/api/documents/${d.id}`} className="block text-brand-700 hover:underline dark:text-brand-300">
-                      📄 {d.originalName}
-                    </a>
+                <div className="flex flex-wrap gap-2">
+                  {cadNumbersList.map((n) => (
+                    <span key={n} className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                      {n}
+                    </span>
                   ))}
                 </div>
               }
             />
           ) : null}
-          {inf.images && images.length > 0 ? (
+          {inf.cadastreDocs && cadastreDocs.length > 0 ? (
             <Row
-              label={t("proj.images")}
+              label={t("proj.cadastreDocs")}
               value={
-                <div className="flex flex-wrap gap-2">
-                  {images.map((im) => (
-                    <a key={im.id} href={`/api/documents/${im.id}?view=1`} target="_blank" rel="noreferrer">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/api/documents/${im.id}?view=1`} alt={im.originalName} className="h-20 w-20 rounded border border-slate-200 object-cover dark:border-slate-700" />
-                    </a>
-                  ))}
+                <div className="space-y-1">
+                  {cadastreDocs.map((d) => {
+                    const viewable = d.mimeType.includes("pdf") || d.mimeType.startsWith("image/");
+                    return (
+                      <div key={d.id} className="flex flex-wrap items-center gap-3">
+                        <a href={`/api/documents/${d.id}`} className="text-brand-700 hover:underline dark:text-brand-300">📄 {d.originalName}</a>
+                        {viewable ? (
+                          <a href={`/api/documents/${d.id}?view=1`} target="_blank" rel="noreferrer" className="text-xs text-slate-500 hover:underline dark:text-slate-400">
+                            ({t("common.view")})
+                          </a>
+                        ) : null}
+                      </div>
+                    );
+                  })}
                 </div>
               }
             />
+          ) : null}
+          {inf.images && images.length > 0 ? (
+            <div className="px-4 py-3">
+              <div className="mb-2 text-sm text-slate-500 dark:text-slate-400">{t("proj.images")}</div>
+              <ImageGallery images={images} />
+            </div>
           ) : null}
           {inf.investment && plot.investment != null ? <Row label={t("proj.investment")} value={plot.investment.toLocaleString("ru-RU")} /> : null}
           {inf.jobs && plot.jobs != null ? <Row label={t("proj.jobs")} value={plot.jobs} /> : null}

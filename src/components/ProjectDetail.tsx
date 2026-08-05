@@ -14,6 +14,7 @@ import {
 } from "@/lib/constants";
 import { formatArea, formatFileSize } from "@/lib/utils";
 import { useLang } from "@/components/Providers";
+import { ImageGallery } from "@/components/ImageGallery";
 
 export interface LotRow {
   id: number;
@@ -153,26 +154,26 @@ function FileSection({
         {items.length === 0 ? (
           <p className="text-sm text-slate-500 dark:text-slate-400">{t("common.noData")}</p>
         ) : isImage ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {items.map((im) => (
-              <div key={im.id} className="group relative overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/documents/${im.id}?view=1`} alt={im.originalName} className="h-28 w-full object-cover" />
-                <button onClick={() => remove(im.id)} className="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white hover:bg-black/80">✕</button>
-              </div>
-            ))}
-          </div>
+          <ImageGallery images={items} onDelete={remove} />
         ) : (
           <ul className="space-y-1">
-            {items.map((d) => (
-              <li key={d.id} className="flex items-center justify-between gap-2 rounded border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-700">
-                <a href={`/api/documents/${d.id}`} className="truncate font-medium text-brand-700 hover:underline dark:text-brand-300">📄 {d.originalName}</a>
-                <span className="flex shrink-0 items-center gap-2">
-                  <span className="text-xs text-slate-400">{formatFileSize(d.size)}</span>
-                  <button onClick={() => remove(d.id)} className="text-xs font-medium text-red-600 hover:underline dark:text-red-400">✕</button>
-                </span>
-              </li>
-            ))}
+            {items.map((d) => {
+              const viewable = d.mimeType.includes("pdf") || d.mimeType.startsWith("image/");
+              return (
+                <li key={d.id} className="flex items-center justify-between gap-2 rounded border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-700">
+                  <a href={`/api/documents/${d.id}`} className="truncate font-medium text-brand-700 hover:underline dark:text-brand-300">📄 {d.originalName}</a>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <span className="text-xs text-slate-400">{formatFileSize(d.size)}</span>
+                    {viewable ? (
+                      <a href={`/api/documents/${d.id}?view=1`} target="_blank" rel="noreferrer" className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+                        {t("common.view")}
+                      </a>
+                    ) : null}
+                    <button onClick={() => remove(d.id)} className="text-xs font-medium text-red-600 hover:underline dark:text-red-400">✕</button>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
         <div className="flex flex-wrap items-center gap-2">
@@ -209,6 +210,26 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
     setForm((s) => ({ ...s, [k]: v }));
     setInfoSaved(false);
   };
+
+  // Kadastr raqamlari (bir nechta) — "chip" ko'rinishida
+  const [cadNumbers, setCadNumbers] = useState<string[]>(
+    (data.info.cadastreNumber ?? "")
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+  const [cadInput, setCadInput] = useState("");
+  function addCad() {
+    const v = cadInput.trim();
+    if (!v) return;
+    setCadNumbers((p) => (p.includes(v) ? p : [...p, v]));
+    setCadInput("");
+    setInfoSaved(false);
+  }
+  function removeCad(v: string) {
+    setCadNumbers((p) => p.filter((x) => x !== v));
+    setInfoSaved(false);
+  }
 
   // Geofayl
   const [geo, setGeo] = useState<{ name: string | null; size: number | null }>(data.geo);
@@ -273,7 +294,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
       const res = await fetch(`/api/projects/${data.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, cadastreNumber: cadNumbers.join("\n") }),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
@@ -509,7 +530,32 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
           </div>
           <div className="sm:col-span-2">
             <label className={fieldLabel}>{t("proj.cadastre")}</label>
-            <Input value={form.cadastreNumber} placeholder="12:34:0567890:0012" onChange={(e) => setF("cadastreNumber", e.target.value)} />
+            {cadNumbers.length > 0 ? (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {cadNumbers.map((n) => (
+                  <span key={n} className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-2.5 py-1 text-xs font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                    {n}
+                    <button type="button" onClick={() => removeCad(n)} className="text-brand-500 hover:text-red-600" aria-label="remove">✕</button>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <div className="flex gap-2">
+              <Input
+                value={cadInput}
+                placeholder="12:34:0567890:0012"
+                onChange={(e) => setCadInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addCad();
+                  }
+                }}
+              />
+              <Button type="button" size="sm" variant="secondary" onClick={addCad}>
+                + {t("common.add")}
+              </Button>
+            </div>
           </div>
           <div>
             <label className={fieldLabel}>{t("proj.investment")}</label>
