@@ -375,7 +375,12 @@ export default async function ProjectStatsPage({
                         {l.contractNumber || "—"}
                         {l.contractDate ? <span className="text-slate-400"> · {formatDate(l.contractDate)}</span> : null}
                         {l.auctionUrl ? (
-                          <a href={l.auctionUrl} target="_blank" rel="noreferrer" className="ml-2 whitespace-nowrap font-medium text-emerald-600 hover:underline dark:text-emerald-400">
+                          <a
+                            href={l.auctionUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow"
+                          >
                             🔗 {t("lot.auctionView")}
                           </a>
                         ) : null}

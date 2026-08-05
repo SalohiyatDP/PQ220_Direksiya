@@ -697,7 +697,12 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
                           <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{l.contractNumber || "—"}</td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">
                             {l.auctionUrl ? (
-                              <a href={l.auctionUrl} target="_blank" rel="noreferrer" className="mr-3 text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400">
+                              <a
+                                href={l.auctionUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mr-3 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                              >
                                 🔗 {t("lot.auctionView")}
                               </a>
                             ) : null}
