@@ -323,9 +323,22 @@ export function StatsView({
 
     // Loyihalar bo'yicha umumiy hisobot
     const ps = data.projectsSummary;
+    const sumCols = [
+      { k: "projects", l: t("stats.sumProjects"), v: String(ps.totalProjects), r: false },
+      { k: "lots", l: t("stats.sumLots"), v: String(ps.totalLots), r: false },
+      { k: "placed", l: t("stats.sumPlaced"), v: String(ps.placed), r: false },
+      { k: "notPlaced", l: t("stats.sumNotPlaced"), v: String(ps.notPlaced), r: false },
+      { k: "sold", l: t("stats.sumSold"), v: String(ps.sold), r: false },
+      { k: "total", l: t("stats.sumTotal"), v: ps.sumTotal.toLocaleString("ru-RU"), r: true },
+      { k: "expected", l: t("stats.sumExpected"), v: ps.sumExpected.toLocaleString("ru-RU"), r: true },
+    ].filter((c) => settings.summaryItems[c.k as keyof typeof settings.summaryItems]);
     const summaryPart =
-      visibility.projectsTab && visibility.projSummary
-        ? `${H(t("stats.projSummary"))}<table><tr><th>${esc(t("stats.sumProjects"))}</th><th>${esc(t("stats.sumLots"))}</th><th>${esc(t("stats.sumPlaced"))}</th><th>${esc(t("stats.sumNotPlaced"))}</th><th>${esc(t("stats.sumSold"))}</th><th class="r">${esc(t("stats.sumTotal"))}</th><th class="r">${esc(t("stats.sumExpected"))}</th></tr><tr><td>${ps.totalProjects}</td><td>${ps.totalLots}</td><td>${ps.placed}</td><td>${ps.notPlaced}</td><td>${ps.sold}</td><td class="r">${esc(ps.sumTotal.toLocaleString("ru-RU"))}</td><td class="r">${esc(ps.sumExpected.toLocaleString("ru-RU"))}</td></tr></table>`
+      visibility.projectsTab && visibility.projSummary && sumCols.length
+        ? `${H(t("stats.projSummary"))}<table><tr>${sumCols
+            .map((c) => `<th${c.r ? ' class="r"' : ""}>${esc(c.l)}</th>`)
+            .join("")}</tr><tr>${sumCols
+            .map((c) => `<td${c.r ? ' class="r"' : ""}>${esc(c.v)}</td>`)
+            .join("")}</tr></table>`
         : "";
 
     // Jarayon bosqichlari
@@ -605,19 +618,21 @@ export function StatsView({
         {visibility.projSummary ? (
           <div className="ui-card grid grid-cols-2 gap-3 border border-slate-200 bg-white p-4 sm:grid-cols-4 lg:grid-cols-7 dark:border-slate-800 dark:bg-slate-900">
             {[
-              { l: t("stats.sumProjects"), v: data.projectsSummary.totalProjects },
-              { l: t("stats.sumLots"), v: data.projectsSummary.totalLots },
-              { l: t("stats.sumPlaced"), v: data.projectsSummary.placed },
-              { l: t("stats.sumNotPlaced"), v: data.projectsSummary.notPlaced },
-              { l: t("stats.sumSold"), v: data.projectsSummary.sold },
-              { l: t("stats.sumTotal"), v: data.projectsSummary.sumTotal.toLocaleString("ru-RU") },
-              { l: t("stats.sumExpected"), v: data.projectsSummary.sumExpected.toLocaleString("ru-RU") },
-            ].map((c, i) => (
-              <div key={i} className="text-center">
-                <div className="text-xl font-bold text-slate-800 dark:text-white">{c.v}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">{c.l}</div>
-              </div>
-            ))}
+              { k: "projects", l: t("stats.sumProjects"), v: data.projectsSummary.totalProjects },
+              { k: "lots", l: t("stats.sumLots"), v: data.projectsSummary.totalLots },
+              { k: "placed", l: t("stats.sumPlaced"), v: data.projectsSummary.placed },
+              { k: "notPlaced", l: t("stats.sumNotPlaced"), v: data.projectsSummary.notPlaced },
+              { k: "sold", l: t("stats.sumSold"), v: data.projectsSummary.sold },
+              { k: "total", l: t("stats.sumTotal"), v: data.projectsSummary.sumTotal.toLocaleString("ru-RU") },
+              { k: "expected", l: t("stats.sumExpected"), v: data.projectsSummary.sumExpected.toLocaleString("ru-RU") },
+            ]
+              .filter((c) => settings.summaryItems[c.k as keyof typeof settings.summaryItems])
+              .map((c, i) => (
+                <div key={i} className="text-center">
+                  <div className="text-xl font-bold text-slate-800 dark:text-white">{c.v}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{c.l}</div>
+                </div>
+              ))}
           </div>
         ) : null}
         {/* Loyihalar ro'yxati (ommaviy statistika) */}

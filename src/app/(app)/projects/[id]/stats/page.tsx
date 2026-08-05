@@ -72,6 +72,7 @@ export default async function ProjectStatsPage({
   const ar = cfg.projArea;
   const pr = cfg.projProcess;
   const inf = cfg.projInfo;
+  const li = cfg.lotItems;
   const showInfo = show.info;
 
   const cadastreDocs = docs.filter((d) => d.docType === "CADASTRE");
@@ -327,64 +328,77 @@ export default async function ProjectStatsPage({
             title={t("proj.lotsSection")}
             actions={<Badge color="green">{t("proj.lots")}: {plot.lots.length}</Badge>}
           />
-          <div className="grid grid-cols-3 gap-3 p-4">
-            {[
-              ["Qo'yilmagan", t("proj.notPlaced")],
-              ["Auksionda", t("proj.inAuction")],
-              ["G'olib aniqlangan", t("proj.winner")],
-            ].map(([status, label]) => (
-              <div
-                key={status}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center dark:border-slate-700 dark:bg-slate-800/50"
-              >
-                <div className="text-lg font-bold text-slate-800 dark:text-white">
-                  {countBy(status)}
+          {li.summary ? (
+            <div className="grid grid-cols-3 gap-3 p-4">
+              {[
+                ["Qo'yilmagan", t("proj.notPlaced")],
+                ["Auksionda", t("proj.inAuction")],
+                ["G'olib aniqlangan", t("proj.winner")],
+              ].map(([status, label]) => (
+                <div
+                  key={status}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center dark:border-slate-700 dark:bg-slate-800/50"
+                >
+                  <div className="text-lg font-bold text-slate-800 dark:text-white">
+                    {countBy(status)}
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : null}
           {plot.lots.length > 0 ? (
             <div className="overflow-x-auto px-4 pb-4">
               <table className="min-w-full border-collapse text-sm">
                 <thead>
                   <tr className="text-left text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    <th className="py-1.5 pr-3">{t("proj.lotNumber")}</th>
-                    <th className="py-1.5 pr-3 text-right">{t("col.area")}</th>
-                    <th className="py-1.5 pr-3">{t("proj.auction")}</th>
-                    <th className="py-1.5 pr-3">{t("lot.winner")}</th>
-                    <th className="py-1.5 pr-3 text-right">{t("lot.startPrice")}</th>
-                    <th className="py-1.5 pr-3 text-right">{t("lot.soldPrice")}</th>
-                    <th className="py-1.5">{t("lot.contract")}</th>
+                    {li.number ? <th className="py-1.5 pr-3">{t("proj.lotNumber")}</th> : null}
+                    {li.area ? <th className="py-1.5 pr-3 text-right">{t("col.area")}</th> : null}
+                    {li.status ? <th className="py-1.5 pr-3">{t("proj.auction")}</th> : null}
+                    {li.winner ? <th className="py-1.5 pr-3">{t("lot.winner")}</th> : null}
+                    {li.startPrice ? <th className="py-1.5 pr-3 text-right">{t("lot.startPrice")}</th> : null}
+                    {li.soldPrice ? <th className="py-1.5 pr-3 text-right">{t("lot.soldPrice")}</th> : null}
+                    {li.contract ? <th className="py-1.5 pr-3">{t("lot.contract")}</th> : null}
+                    {li.auctionUrl ? <th className="py-1.5">E-AUKSION</th> : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {plot.lots.map((l) => (
                     <tr key={l.id}>
-                      <td className="py-1.5 pr-3 font-medium text-slate-800 dark:text-slate-100">{l.number || "—"}</td>
-                      <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-200">{fa(l.area)}</td>
-                      <td className="py-1.5 pr-3">
-                        <Badge color={kindColor(l.auctionStatus === "G'olib aniqlangan" ? "done" : l.auctionStatus === "Auksionda" ? "progress" : "todo")}>
-                          {tv(l.auctionStatus)}
-                        </Badge>
-                      </td>
-                      <td className="py-1.5 pr-3 text-slate-700 dark:text-slate-200">{l.winner || "—"}</td>
-                      <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-200">{l.startPrice != null ? l.startPrice.toLocaleString("ru-RU") : "—"}</td>
-                      <td className="py-1.5 pr-3 text-right font-medium text-slate-800 dark:text-slate-100">{l.soldPrice != null ? l.soldPrice.toLocaleString("ru-RU") : "—"}</td>
-                      <td className="py-1.5 text-slate-700 dark:text-slate-200">
-                        {l.contractNumber || "—"}
-                        {l.contractDate ? <span className="text-slate-400"> · {formatDate(l.contractDate)}</span> : null}
-                        {l.auctionUrl ? (
-                          <a
-                            href={l.auctionUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow"
-                          >
-                            🔗 {t("lot.auctionView")}
-                          </a>
-                        ) : null}
-                      </td>
+                      {li.number ? <td className="py-1.5 pr-3 font-medium text-slate-800 dark:text-slate-100">{l.number || "—"}</td> : null}
+                      {li.area ? <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-200">{fa(l.area)}</td> : null}
+                      {li.status ? (
+                        <td className="py-1.5 pr-3">
+                          <Badge color={kindColor(l.auctionStatus === "G'olib aniqlangan" ? "done" : l.auctionStatus === "Auksionda" ? "progress" : "todo")}>
+                            {tv(l.auctionStatus)}
+                          </Badge>
+                        </td>
+                      ) : null}
+                      {li.winner ? <td className="py-1.5 pr-3 text-slate-700 dark:text-slate-200">{l.winner || "—"}</td> : null}
+                      {li.startPrice ? <td className="py-1.5 pr-3 text-right text-slate-700 dark:text-slate-200">{l.startPrice != null ? l.startPrice.toLocaleString("ru-RU") : "—"}</td> : null}
+                      {li.soldPrice ? <td className="py-1.5 pr-3 text-right font-medium text-slate-800 dark:text-slate-100">{l.soldPrice != null ? l.soldPrice.toLocaleString("ru-RU") : "—"}</td> : null}
+                      {li.contract ? (
+                        <td className="py-1.5 pr-3 text-slate-700 dark:text-slate-200">
+                          {l.contractNumber || "—"}
+                          {l.contractDate ? <span className="text-slate-400"> · {formatDate(l.contractDate)}</span> : null}
+                        </td>
+                      ) : null}
+                      {li.auctionUrl ? (
+                        <td className="py-1.5">
+                          {l.auctionUrl ? (
+                            <a
+                              href={l.auctionUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 hover:shadow"
+                            >
+                              🔗 {t("lot.auctionView")}
+                            </a>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>

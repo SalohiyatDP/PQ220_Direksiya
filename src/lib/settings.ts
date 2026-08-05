@@ -269,6 +269,72 @@ export const BASIS_ITEM_LABEL_KEY: Record<BasisItem, string> = {
   processes: "stats.processStages",
 };
 
+/* --- "Loyihalar bo'yicha umumiy hisobot" ichidagi ko'rsatkichlar --- */
+export const SUMMARY_ITEMS = [
+  "projects",
+  "lots",
+  "placed",
+  "notPlaced",
+  "sold",
+  "total",
+  "expected",
+] as const;
+export type SummaryItem = (typeof SUMMARY_ITEMS)[number];
+export const DEFAULT_SUMMARY_ITEMS: Record<SummaryItem, boolean> = {
+  projects: true,
+  lots: true,
+  placed: true,
+  notPlaced: true,
+  sold: true,
+  total: true,
+  expected: true,
+};
+export const SUMMARY_ITEM_LABEL_KEY: Record<SummaryItem, string> = {
+  projects: "stats.sumProjects",
+  lots: "stats.sumLots",
+  placed: "stats.sumPlaced",
+  notPlaced: "stats.sumNotPlaced",
+  sold: "stats.sumSold",
+  total: "stats.sumTotal",
+  expected: "stats.sumExpected",
+};
+
+/* --- "Lotlar va auksion" (loyiha ichida) ko'rsatiladigan ustunlar --- */
+export const LOT_ITEMS = [
+  "summary",
+  "number",
+  "area",
+  "status",
+  "winner",
+  "startPrice",
+  "soldPrice",
+  "contract",
+  "auctionUrl",
+] as const;
+export type LotItem = (typeof LOT_ITEMS)[number];
+export const DEFAULT_LOT_ITEMS: Record<LotItem, boolean> = {
+  summary: true,
+  number: true,
+  area: true,
+  status: true,
+  winner: true,
+  startPrice: true,
+  soldPrice: true,
+  contract: true,
+  auctionUrl: true,
+};
+export const LOT_ITEM_LABEL_KEY: Record<LotItem, string> = {
+  summary: "lot.summary",
+  number: "proj.lotNumber",
+  area: "col.area",
+  status: "proj.auction",
+  winner: "lot.winner",
+  startPrice: "lot.startPrice",
+  soldPrice: "lot.soldPrice",
+  contract: "lot.contract",
+  auctionUrl: "lot.auctionUrl",
+};
+
 /* ------------------------------ Umumiy shakl ------------------------------ */
 export type StatsSettings = {
   sections: StatsVisibility;
@@ -284,6 +350,8 @@ export type StatsSettings = {
   districtItems: Record<DistrictItem, boolean>;
   detailItems: Record<DetailItem, boolean>;
   basisItems: Record<BasisItem, boolean>;
+  summaryItems: Record<SummaryItem, boolean>;
+  lotItems: Record<LotItem, boolean>;
   // Dinamik: har bir asos bo'yicha ko'rinish. Kalitlar: `b:<id>` va `b:<id>:<item>`.
   // Kalit yo'q bo'lsa — ko'rsatiladi (default true).
   basisVis: Record<string, boolean>;
@@ -303,6 +371,8 @@ export const DEFAULT_STATS_SETTINGS: StatsSettings = {
   districtItems: { ...DEFAULT_DISTRICT_ITEMS },
   detailItems: { ...DEFAULT_DETAIL_ITEMS },
   basisItems: { ...DEFAULT_BASIS_ITEMS },
+  summaryItems: { ...DEFAULT_SUMMARY_ITEMS },
+  lotItems: { ...DEFAULT_LOT_ITEMS },
   basisVis: {},
 };
 
@@ -366,6 +436,8 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     districtItems: { ...DEFAULT_DISTRICT_ITEMS },
     detailItems: { ...DEFAULT_DETAIL_ITEMS },
     basisItems: { ...DEFAULT_BASIS_ITEMS },
+    summaryItems: { ...DEFAULT_SUMMARY_ITEMS },
+    lotItems: { ...DEFAULT_LOT_ITEMS },
     basisVis: {},
   };
   if (!raw) return out;
@@ -387,6 +459,8 @@ export function parseStatsSettings(raw?: string | null): StatsSettings {
     copyBooleans(out.districtItems, obj.districtItems, DISTRICT_ITEMS);
     copyBooleans(out.detailItems, obj.detailItems, DETAIL_ITEMS);
     copyBooleans(out.basisItems, obj.basisItems, BASIS_ITEMS);
+    copyBooleans(out.summaryItems, obj.summaryItems, SUMMARY_ITEMS);
+    copyBooleans(out.lotItems, obj.lotItems, LOT_ITEMS);
     if (obj.basisVis && typeof obj.basisVis === "object") {
       const bv = obj.basisVis as Record<string, unknown>;
       for (const k of Object.keys(bv)) {
@@ -415,6 +489,8 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     districtItems: { ...DEFAULT_DISTRICT_ITEMS },
     detailItems: { ...DEFAULT_DETAIL_ITEMS },
     basisItems: { ...DEFAULT_BASIS_ITEMS },
+    summaryItems: { ...DEFAULT_SUMMARY_ITEMS },
+    lotItems: { ...DEFAULT_LOT_ITEMS },
     basisVis: {},
   };
   if (input && typeof input === "object") {
@@ -432,6 +508,8 @@ export function sanitizeStatsSettings(input: unknown): StatsSettings {
     copyBooleans(out.districtItems, obj.districtItems, DISTRICT_ITEMS);
     copyBooleans(out.detailItems, obj.detailItems, DETAIL_ITEMS);
     copyBooleans(out.basisItems, obj.basisItems, BASIS_ITEMS);
+    copyBooleans(out.summaryItems, obj.summaryItems, SUMMARY_ITEMS);
+    copyBooleans(out.lotItems, obj.lotItems, LOT_ITEMS);
     if (obj.basisVis && typeof obj.basisVis === "object") {
       const bv = obj.basisVis as Record<string, unknown>;
       for (const k of Object.keys(bv).slice(0, 2000)) {
@@ -510,7 +588,12 @@ export const SETTINGS_TREE: SettingsNode[] = [
     key: "projectsTab",
     labelKey: STATS_SECTION_LABEL_KEY.projectsTab,
     children: [
-      { group: "sections", key: "projSummary", labelKey: STATS_SECTION_LABEL_KEY.projSummary },
+      {
+        group: "sections",
+        key: "projSummary",
+        labelKey: STATS_SECTION_LABEL_KEY.projSummary,
+        children: leaf("summaryItems", SUMMARY_ITEMS, SUMMARY_ITEM_LABEL_KEY),
+      },
       {
         group: "projectItems",
         key: "basic",
@@ -535,7 +618,12 @@ export const SETTINGS_TREE: SettingsNode[] = [
         labelKey: PROJECT_ITEM_LABEL_KEY.processes,
         children: leaf("projProcess", PROJ_PROCESS, PROJ_PROCESS_LABEL_KEY),
       },
-      { group: "projectItems", key: "lots", labelKey: PROJECT_ITEM_LABEL_KEY.lots },
+      {
+        group: "projectItems",
+        key: "lots",
+        labelKey: PROJECT_ITEM_LABEL_KEY.lots,
+        children: leaf("lotItems", LOT_ITEMS, LOT_ITEM_LABEL_KEY),
+      },
     ],
   },
 ];
