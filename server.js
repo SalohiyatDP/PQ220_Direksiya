@@ -1,45 +1,72 @@
-// cPanel "Setup Node.js App" (Phusion Passenger) uchun ishga tushirish fayli.
+// Shared hosting uchun Node.js ishga tushirish (startup) fayli.
 // -----------------------------------------------------------------------------
-// AHOST kabi shared hostinglar Node.js ilovasini shu "Application startup file"
-// orqali ishga tushiradi. Bu fayl Next.js server'ini dasturiy ravishda ishga
-// tushiradi va Passenger bergan portni tinglaydi.
+// Bu fayl HAM ISPmanager 6 (sayt.uz), HAM cPanel (AHOST) bilan ishlaydi:
+//   - ISPmanager Node.js ilovani UNIX SOKET orqali ishga tushiradi va soket
+//     yo'lini `SOCKET` environment o'zgaruvchisi orqali beradi.
+//   - cPanel (Passenger) esa `PORT` orqali TCP portni beradi.
+// Kod avval SOCKET bor-yo'qligini tekshiradi, bo'lmasa PORT'ga o'tadi.
 //
-// TALABLAR (bir marta} SSH orqali):
-//   1) npm install           (yoki cPanel'dagi "Run NPM Install" tugmasi)
-//   2) npx prisma generate    (postinstall avtomatik bajaradi)
-//   3) npm run build          (.next papkasini yaratadi)
-//   4) npx prisma db push     (SQLite bazasini yaratadi)
-//   5) node prisma/seed.mjs   (standart adminni qo'shadi)
+// Ishga tushirish buyrug'i (panelda): `node server.js`
 //
-// Bu fayl to'liq node_modules mavjud bo'lgan (klassik) o'rnatish uchun.
-// Kam diskli tariflar uchun "standalone" variantini ko'ring: DEPLOY-AHOST.md
+// TALABLAR (bir marta, SSH orqali, virtual muhit ichida):
+//   1) npm install          (postinstall avtomatik 'prisma generate' qiladi)
+//   2) npm run build         (.next papkasini yaratadi)
+//   3) npx prisma db push    (SQLite bazasini yaratadi)
+//   4) node prisma/seed.mjs  (standart adminni qo'shadi)
+//
+// Batafsil: DEPLOY-SAYT-UZ.md (ISPmanager) yoki DEPLOY-AHOST.md (cPanel).
 
 const { createServer } = require("http");
 const { parse } = require("url");
+const fs = require("fs");
 const next = require("next");
 
-// Passenger PORT ni environment orqali beradi; bo'lmasa 3000.
-const port = parseInt(process.env.PORT || "3000", 10);
+const socketPath = process.env.SOCKET; // ISPmanager (unix socket)
+const port = parseInt(process.env.PORT || "3000", 10); // cPanel / lokal
 const hostname = process.env.HOSTNAME || "127.0.0.1";
 
-const app = next({ dev: false, hostname, port });
+const app = next({ dev: false, hostname });
 const handle = app.getRequestHandler();
+
+function startServer() {
+  const server = createServer((req, res) => {
+    try {
+      handle(req, res, parse(req.url, true));
+    } catch (err) {
+      console.error("So'rovni qayta ishlashda xatolik:", err);
+      res.statusCode = 500;
+      res.end("Ichki server xatosi");
+    }
+  });
+
+  if (socketPath) {
+    // ISPmanager: unix soket orqali tinglash.
+    // Eski (qolib ketgan) soket faylini o'chirib, qaytadan yaratamiz.
+    try {
+      if (fs.existsSync(socketPath)) fs.unlinkSync(socketPath);
+    } catch (e) {
+      console.warn("Eski soketni o'chirib bo'lmadi:", e.message);
+    }
+    server.listen(socketPath, () => {
+      // Soketga barcha o'qish/yozish ruxsatini beramiz (web-server o'qishi uchun)
+      try {
+        fs.chmodSync(socketPath, 0o777);
+      } catch (e) {
+        console.warn("Soket ruxsatini o'zgartirib bo'lmadi:", e.message);
+      }
+      console.log(`PQ220 Direksiya ilovasi soketda ishga tushdi: ${socketPath}`);
+    });
+  } else {
+    // cPanel / lokal: TCP port orqali tinglash.
+    server.listen(port, () => {
+      console.log(`PQ220 Direksiya ilovasi ${port}-portda ishga tushdi`);
+    });
+  }
+}
 
 app
   .prepare()
-  .then(() => {
-    createServer((req, res) => {
-      try {
-        handle(req, res, parse(req.url, true));
-      } catch (err) {
-        console.error("So'rovni qayta ishlashda xatolik:", err);
-        res.statusCode = 500;
-        res.end("Ichki server xatosi");
-      }
-    }).listen(port, () => {
-      console.log(`PQ220 Direksiya ilovasi ${port}-portda ishga tushdi`);
-    });
-  })
+  .then(startServer)
   .catch((err) => {
     console.error("Ilovani ishga tushirishda xatolik:", err);
     process.exit(1);

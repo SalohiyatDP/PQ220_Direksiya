@@ -5,12 +5,14 @@ generator client {
   provider = "prisma-client-js"
   // binaryTargets: Prisma so'rov dvigateli (query engine) qaysi OS uchun
   // yuklab olinishini belgilaydi.
-  //  - "native"              => build qilinayotgan mashina (lokal/Docker)
-  //  - "rhel-openssl-3.0.x"  => CloudLinux 8/9 (cPanel shared hosting, AHOST)
-  //  - "rhel-openssl-1.1.x"  => eski CloudLinux 7
-  // Shu tufayli build qayerda qilinishidan qat'i nazar, AHOST serverida
-  // to'g'ri dvigatel mavjud bo'ladi.
-  binaryTargets = ["native", "rhel-openssl-3.0.x", "rhel-openssl-1.1.x"]
+  //  - "native"                => build qilinayotgan mashina (lokal/Docker/server)
+  //  - "rhel-openssl-3.0.x"    => AlmaLinux/CentOS 8-9, CloudLinux 8-9 (cPanel)
+  //  - "rhel-openssl-1.1.x"    => eski CentOS/CloudLinux 7
+  //  - "debian-openssl-3.0.x"  => Ubuntu 22.04+/Debian 12 (ba'zi ISPmanager serverlari)
+  //  - "debian-openssl-1.1.x"  => Ubuntu 20.04/Debian 11
+  // Shu tufayli build qayerda qilinishidan qat'i nazar, serverda (AHOST cPanel
+  // yoki sayt.uz ISPmanager) to'g'ri Prisma dvigateli mavjud bo'ladi.
+  binaryTargets = ["native", "rhel-openssl-3.0.x", "rhel-openssl-1.1.x", "debian-openssl-3.0.x", "debian-openssl-1.1.x"]
 }
 
 datasource db {
