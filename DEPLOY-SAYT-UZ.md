@@ -91,16 +91,38 @@ git checkout feat/pq220-yer-hisobi
 >
 > Git bo'lmasa: fayllarni ZIP qilib File Manager orqali yuklab, ochib qo'ying.
 
-## 4. O'rnatish, build va baza (SSH)
+## 4. O'rnatish, build va baza
+
+### 4-a variant: ISPmanager paneli orqali (SSHsiz, tavsiya etiladi)
+
+1. Sayt menyusi (⋮) → **«Npm install»** → tugashini kuting.
+2. Sayt menyusi (⋮) → **«Параметры запуска (Node.js)»**:
+   - **Команда запуска** = `node server.js` (doimiy server)
+   - ✅ **«Выполнять дополнительную команду перед запуском»** → **Дополнительная
+     команда** (bir martalik tayyorgarlik):
+     ```
+     npm install --include=dev && npm run build && npx prisma db push && node prisma/seed.mjs
+     ```
+   - Environment o'zgaruvchilar (DATABASE_URL absolyut yo'l, admin) qo'yilganini
+     tekshiring.
+   - **«Сохранить и перезапустить»** → 2–4 daqiqa kuting (build shu payt bo'ladi).
+3. Sayt ochilgach, shu oynaga qaytib **«дополнительную команду перед запуском»**
+   katakchasini **olib tashlang** va yana saqlang (har restartda qayta build
+   bo'lmasin).
+
+> ⚠️ Yuqori va past maydonlarni **almashtirib yubormang**: `node server.js`
+> — yuqorida (server), build — pastda (tayyorgarlik). Aks holda 502 xato bo'ladi.
+
+### 4-b variant: SSH orqali (terminal)
 
 ISPmanager Node.js sayti uchun **to'g'ri `node`/`npm`** ni ishlatish kerak.
-Eng ishonchli yo'l — ISPmanager panelidagi Node.js loyihasi sahifasida
-**"Run command"** maydoni orqali quyidagi buyruqlarni birma-bir bajarish. Yoki
-SSH'da (agar `node` topilmasa, sayt.uz support'dan virtual muhit yo'lini so'rang):
+SSH'da quyidagi buyruqlarni bajaring (agar `node` topilmasa, sayt.uz support'dan
+virtual muhit yo'lini so'rang):
 
 ```bash
-# 1) Bog'liqliklar (postinstall avtomatik 'prisma generate' qiladi)
-npm install
+# 1) Bog'liqliklar (--include=dev MUHIM: NODE_ENV=production bo'lsa ham
+#    tailwindcss/postcss kabi build uchun kerakli dev-paketlar o'rnatiladi)
+npm install --include=dev
 
 # 2) Ilovani qurish (.next yaratiladi)
 npm run build
@@ -111,6 +133,12 @@ npx prisma db push
 # 4) Standart administratorni qo'shish
 node prisma/seed.mjs
 ```
+
+> ⚠️ **`--include=dev` nima uchun?** Agar `NODE_ENV=production` environment
+> o'zgaruvchisi qo'yilgan bo'lsa, oddiy `npm install` **devDependencies** ni
+> o'rnatmaydi. Lekin `tailwindcss`, `autoprefixer`, `postcss` — bular build
+> uchun zarur. `--include=dev` ularni majburan o'rnatadi. Aks holda build
+> `globals.css` da "Build failed because of webpack errors" bilan yiqiladi.
 
 > `seed.mjs` standart admin login/parolini `.env` yoki environment
 > o'zgaruvchilardan oladi. Shuning uchun `.env` fayl yarating yoki
@@ -143,7 +171,7 @@ sayt.uz tarifida bepul SSL bor. HTTPS yoqilgach sessiya cookie'si avtomatik
 ```bash
 cd /var/www/FOYDALANUVCHI/data/www/hisobot.domen.uz
 git pull
-npm install
+npm install --include=dev
 npm run build
 npx prisma db push --accept-data-loss   # sxema o'zgargan bo'lsa
 ```
@@ -167,7 +195,8 @@ tar czf ~/backup-pq220-$(date +%F).tar.gz data_base
 
 | Muammo | Yechim |
 |--------|--------|
-| Sayt ochilmayapti / 502 | Run command aynan `node server.js` ekanini va Restart qilinganini tekshiring. Loyiha loglariga qarang. |
+| Sayt ochilmayapti / 502 | «Команда запуска» aynan `node server.js` ekanini (build EMAS!) va Restart qilinganini tekshiring. Loyiha «Журнал» iga qarang. |
+| `Build failed because of webpack errors` (globals.css / postcss) | `tailwindcss`/`autoprefixer` o'rnatilmagan. `NODE_ENV=production` tufayli. Yechim: `npm install --include=dev` bilan qayta o'rnating. |
 | `command not found: node/npm` | ISPmanager Node.js loyihasining virtual muhitidan foydalaning yoki panel "Run command" maydonidan buyruq bering. Kerak bo'lsa sayt.uz support'ga yozing. |
 | `Unable to open the database file` | `DATABASE_URL` **absolyut yo'l** va `data_base/app.db` mavjud bo'lishi kerak (`npx prisma db push` bajarildimi?). |
 | `PrismaClientInitializationError` (engine) | binaryTargets sozlangan (rhel + debian). Build'ni serverda qayta bajaring — "native" dvigatel to'g'ri yuklanadi. |

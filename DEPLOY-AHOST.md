@@ -186,8 +186,9 @@ source /home/FOYDALANUVCHI/nodevenv/pq220/20/bin/activate && cd /home/FOYDALANUV
 Yuqoridagi `source ...` buyrug'i bilan virtual muhitni faollashtiring, so'ng:
 
 ```bash
-# 1) Bog'liqliklar (postinstall avtomatik 'prisma generate' qiladi)
-npm install
+# 1) Bog'liqliklar (--include=dev: NODE_ENV=production bo'lsa ham build uchun
+#    kerakli tailwindcss/postcss dev-paketlari o'rnatiladi)
+npm install --include=dev
 
 # 2) Ilovani qurish
 npm run build
@@ -259,6 +260,7 @@ mumkin.
 | `Unable to open the database file` | `DATABASE_URL` **absolyut yo'l** bo'lishi va `data_base/app.db` mavjud bo'lishi kerak. |
 | Hujjat yuklab bo'lmayapti | `UPLOAD_DIR` absolyut yo'l va papka yoziladigan (writable) bo'lishi kerak. |
 | `npm install` / build "no space left" | Disk yetarli emas → A-usul (standalone) yoki kattaroq tarif. |
+| `Build failed because of webpack errors` (globals.css / postcss) | `tailwindcss`/`autoprefixer` o'rnatilmagan (`NODE_ENV=production` tufayli). Yechim: `npm install --include=dev`. |
 | Xarita ko'rinmayapti | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` ni build **oldidan** o'rnating (u build vaqtida kerak). |
 
 ---
