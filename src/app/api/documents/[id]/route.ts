@@ -28,7 +28,10 @@ export async function GET(
   // Rasm va kadastr hujjatlari ommaviy statistikada ko'rsatiladi — ular
   // loginsiz ochiladi. Qolgan hujjatlar (qarorlar va h.k.) faqat kirgan
   // foydalanuvchilarga.
-  const isPublicType = doc.docType === "IMAGE" || doc.docType === "CADASTRE";
+  const isPublicType =
+    doc.docType === "IMAGE" ||
+    doc.docType === "CADASTRE" ||
+    doc.docType === "MASTER_PLAN";
   if (!isPublicType) {
     const auth = await requireUser();
     if (isResponse(auth)) return auth;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 export interface GalleryImage {
   id: number;
@@ -17,6 +18,9 @@ export function ImageGallery({
   onDelete?: (id: number) => void;
 }) {
   const [idx, setIdx] = useState<number | null>(null);
+  // Portal (body'ga chiqarish) faqat mijoz tomonida ishlashi uchun
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const close = useCallback(() => setIdx(null), []);
   const prev = useCallback(
@@ -74,7 +78,8 @@ export function ImageGallery({
         ))}
       </div>
 
-      {idx !== null ? (
+      {idx !== null && mounted
+        ? createPortal(
         <div
           className="lb-overlay fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
           onClick={close}
@@ -126,8 +131,10 @@ export function ImageGallery({
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-1.5 text-sm text-white/90">
             {images[idx].originalName} · {idx + 1}/{images.length}
           </div>
-        </div>
-      ) : null}
+        </div>,
+            document.body
+          )
+        : null}
     </>
   );
 }

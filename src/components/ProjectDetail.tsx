@@ -61,6 +61,7 @@ export interface ProjectDetailData {
   info: ProjectInfo;
   geo: { name: string | null; size: number | null };
   cadastreDocs: DocItem[];
+  masterPlanDocs: DocItem[];
   images: DocItem[];
   lots: LotRow[];
 }
@@ -119,25 +120,28 @@ function FileSection({
   const ref = useRef<HTMLInputElement>(null);
 
   async function upload() {
-    const file = ref.current?.files?.[0];
-    if (!file) return;
+    const files = ref.current?.files;
+    if (!files || files.length === 0) return;
     setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("landPlotId", String(landPlotId));
-      fd.append("docType", docType);
-      const res = await fetch("/api/documents", { method: "POST", body: fd });
-      const d = await res.json().catch(() => ({}));
-      if (res.ok) {
-        setItems((p) => [
-          ...p,
-          { id: d.id, originalName: d.originalName, mimeType: d.mimeType, size: d.size },
-        ]);
-        if (ref.current) ref.current.value = "";
-      } else {
-        alert(d.error || "Xatolik");
+      // Tanlangan barcha fayllarni ketma-ket yuklaymiz
+      for (const file of Array.from(files)) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("landPlotId", String(landPlotId));
+        fd.append("docType", docType);
+        const res = await fetch("/api/documents", { method: "POST", body: fd });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok) {
+          setItems((p) => [
+            ...p,
+            { id: d.id, originalName: d.originalName, mimeType: d.mimeType, size: d.size },
+          ]);
+        } else {
+          alert(`${file.name}: ${d.error || "Xatolik"}`);
+        }
       }
+      if (ref.current) ref.current.value = "";
     } finally {
       setBusy(false);
     }
@@ -157,7 +161,7 @@ function FileSection({
         ) : isImage ? (
           <ImageGallery images={items} onDelete={remove} />
         ) : (
-          <ul className="space-y-1">
+          <ul className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((d) => {
               const viewable = d.mimeType.includes("pdf") || d.mimeType.startsWith("image/");
               return (
@@ -182,6 +186,7 @@ function FileSection({
             ref={ref}
             type="file"
             accept={accept}
+            multiple
             className="text-sm text-slate-600 file:mr-2 file:rounded file:border-0 file:bg-brand-600 file:px-2 file:py-1 file:text-white dark:text-slate-300"
           />
           <Button size="sm" onClick={upload} disabled={busy}>
@@ -583,7 +588,19 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
         </div>
       </Card>
 
-      {/* Kadastr hujjatlari */}
+      {/* Master reja hujjatlari — faqat master reja "Ishlab chiqilgan" bo'lsa */}
+      {masterPlan === MASTER_PLAN_DONE ? (
+        <FileSection
+          landPlotId={data.id}
+          docType="MASTER_PLAN"
+          title={t("proj.masterPlanDocs")}
+          accept="*"
+          isImage={false}
+          initial={data.masterPlanDocs}
+        />
+      ) : null}
+
+      {/* Ilova hujjatlari */}
       <FileSection
         landPlotId={data.id}
         docType="CADASTRE"

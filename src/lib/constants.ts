@@ -174,6 +174,7 @@ export const DOC_TYPES = [
   { value: "ALLOCATION", label: "Yer ajratish qarori" },
   { value: "CATEGORY_CHANGE", label: "Toifa o'zgartirish hujjati" },
   { value: "CADASTRE", label: "Kadastr hujjati" },
+  { value: "MASTER_PLAN", label: "Master reja" },
   { value: "IMAGE", label: "Rasm" },
   { value: "OTHER", label: "Boshqa hujjatlar" },
 ] as const;

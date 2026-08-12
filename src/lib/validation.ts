@@ -101,6 +101,7 @@ export const documentMetaSchema = z.object({
     "ALLOCATION",
     "CATEGORY_CHANGE",
     "CADASTRE",
+    "MASTER_PLAN",
     "IMAGE",
     "OTHER",
   ]),
