@@ -41,8 +41,9 @@ export async function POST(req: Request) {
   }
 
   if (file.size > MAX_UPLOAD_SIZE) {
+    const maxMb = Math.round(MAX_UPLOAD_SIZE / (1024 * 1024));
     return NextResponse.json(
-      { error: "Fayl hajmi 20 MB dan oshmasligi kerak" },
+      { error: `Fayl hajmi ${maxMb} MB dan oshmasligi kerak` },
       { status: 400 }
     );
   }
