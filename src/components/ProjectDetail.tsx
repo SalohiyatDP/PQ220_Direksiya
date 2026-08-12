@@ -98,7 +98,34 @@ function infoToForm(info: ProjectInfo): Record<string, string> {
 
 const fieldLabel = "mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300";
 
-// Fayllar bo'limi (kadastr hujjatlari yoki rasmlar) — yuklash, ro'yxat, o'chirish
+// Faylni yuklashда jarayonni (progress) kuzatish. fetch upload-progress'ni
+// qo'llab-quvvatlamaydi, shuning uchun XMLHttpRequest ishlatamiz.
+function uploadWithProgress(
+  url: string,
+  form: FormData,
+  onProgress: (pct: number) => void
+): Promise<{ ok: boolean; data: any }> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      let data: any = {};
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        // javob JSON bo'lmasligi mumkin
+      }
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, data });
+    };
+    xhr.onerror = () => resolve({ ok: false, data: { error: "Tarmoq xatosi" } });
+    xhr.send(form);
+  });
+}
+
+// Fayllar bo'limi (ilova hujjatlari yoki rasmlar) — yuklash, ro'yxat, o'chirish
 function FileSection({
   landPlotId,
   docType,
@@ -117,33 +144,43 @@ function FileSection({
   const { t } = useLang();
   const [items, setItems] = useState<DocItem[]>(initial);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<
+    { current: number; total: number; pct: number; name: string } | null
+  >(null);
   const ref = useRef<HTMLInputElement>(null);
 
   async function upload() {
     const files = ref.current?.files;
     if (!files || files.length === 0) return;
+    const list = Array.from(files);
     setBusy(true);
     try {
-      // Tanlangan barcha fayllarni ketma-ket yuklaymiz
-      for (const file of Array.from(files)) {
+      // Tanlangan barcha fayllarni ketma-ket yuklaymiz (har biri uchun progress)
+      for (let i = 0; i < list.length; i++) {
+        const file = list[i];
+        setProgress({ current: i + 1, total: list.length, pct: 0, name: file.name });
         const fd = new FormData();
         fd.append("file", file);
         fd.append("landPlotId", String(landPlotId));
         fd.append("docType", docType);
-        const res = await fetch("/api/documents", { method: "POST", body: fd });
-        const d = await res.json().catch(() => ({}));
-        if (res.ok) {
+        const { ok, data } = await uploadWithProgress(
+          "/api/documents",
+          fd,
+          (pct) => setProgress((p) => (p ? { ...p, pct } : p))
+        );
+        if (ok) {
           setItems((p) => [
             ...p,
-            { id: d.id, originalName: d.originalName, mimeType: d.mimeType, size: d.size },
+            { id: data.id, originalName: data.originalName, mimeType: data.mimeType, size: data.size },
           ]);
         } else {
-          alert(`${file.name}: ${d.error || "Xatolik"}`);
+          alert(`${file.name}: ${data.error || "Xatolik"}`);
         }
       }
       if (ref.current) ref.current.value = "";
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
@@ -193,6 +230,27 @@ function FileSection({
             {busy ? t("common.saving") : t("geo.upload")}
           </Button>
         </div>
+
+        {/* Yuklash jarayoni (progressbar) */}
+        {progress ? (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="truncate">
+                {progress.total > 1 ? `(${progress.current}/${progress.total}) ` : ""}
+                {progress.name}
+              </span>
+              <span className="shrink-0 font-medium tabular-nums">
+                {progress.pct < 100 ? `${progress.pct}%` : t("common.saving")}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+              <div
+                className="h-full rounded-full bg-brand-600 transition-all duration-150"
+                style={{ width: `${progress.pct}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
       </div>
     </Card>
   );
