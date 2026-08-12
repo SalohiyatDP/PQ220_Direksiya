@@ -45,8 +45,16 @@ export async function GET(
   }
 
   const { searchParams } = new URL(_req.url);
-  const view = searchParams.get("view") === "1";
-  const disposition = view ? "inline" : "attachment";
+  const wantView = searchParams.get("view") === "1";
+  // Xavfsizlik: barcha fayl turlariga ruxsat berilgani uchun, faqat PDF va
+  // (SVG'dan tashqari) rasm turlarini brauzerда ochishga ruxsat beramiz.
+  // Qolgan barcha turlar majburan yuklab olinadi — HTML/SVG kabi fayllar
+  // orqali saqlangan XSS hujumining oldini olish uchun.
+  const mime = doc.mimeType || "";
+  const inlineSafe =
+    mime === "application/pdf" ||
+    (mime.startsWith("image/") && mime !== "image/svg+xml");
+  const disposition = wantView && inlineSafe ? "inline" : "attachment";
 
   const asciiName = doc.originalName.replace(/[^\x20-\x7e]/g, "_");
   return new NextResponse(new Uint8Array(data), {
@@ -57,6 +65,8 @@ export async function GET(
         doc.originalName
       )}`,
       "Content-Length": String(data.length),
+      // Brauzer MIME turini "taxmin qilib" xavfli tarzda ochmasin
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }
