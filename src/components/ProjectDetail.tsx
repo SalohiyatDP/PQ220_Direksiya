@@ -588,7 +588,7 @@ export function ProjectDetail({ data }: { data: ProjectDetailData }) {
         landPlotId={data.id}
         docType="CADASTRE"
         title={t("proj.cadastreDocs")}
-        accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+        accept="*"
         isImage={false}
         initial={data.cadastreDocs}
       />
