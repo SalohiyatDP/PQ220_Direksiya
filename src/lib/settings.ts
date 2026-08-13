@@ -173,12 +173,13 @@ export const PROJ_INFO_LABEL_KEY: Record<ProjInfo, string> = {
 };
 
 /* --- Loyiha detali: "Asosiy ma'lumotlar" ichidagi qatorlar --- */
-export const PROJ_BASIC = ["region", "district", "name", "user", "masterPlan"] as const;
+export const PROJ_BASIC = ["region", "district", "name", "area", "user", "masterPlan"] as const;
 export type ProjBasic = (typeof PROJ_BASIC)[number];
 export const DEFAULT_PROJ_BASIC: Record<ProjBasic, boolean> = {
   region: true,
   district: true,
   name: true,
+  area: true,
   user: true,
   masterPlan: true,
 };
@@ -186,6 +187,7 @@ export const PROJ_BASIC_LABEL_KEY: Record<ProjBasic, string> = {
   region: "col.region",
   district: "col.district",
   name: "proj.name",
+  area: "proj.area",
   user: "col.user",
   masterPlan: "proj.masterPlan",
 };
