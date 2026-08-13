@@ -30,7 +30,7 @@ export default async function ProjectDetailPage({
   if (!plot) notFound();
 
   const docs = await prisma.document.findMany({
-    where: { landPlotId: pid, docType: { in: ["CADASTRE", "IMAGE"] } },
+    where: { landPlotId: pid, docType: { in: ["CADASTRE", "MASTER_PLAN", "IMAGE"] } },
     orderBy: { createdAt: "asc" },
     select: { id: true, docType: true, originalName: true, mimeType: true, size: true },
   });
@@ -66,6 +66,7 @@ export default async function ProjectDetailPage({
       size: plot.geoSize,
     },
     cadastreDocs: docs.filter((d) => d.docType === "CADASTRE").map(mapDoc),
+    masterPlanDocs: docs.filter((d) => d.docType === "MASTER_PLAN").map(mapDoc),
     images: docs.filter((d) => d.docType === "IMAGE").map(mapDoc),
     lots: plot.lots.map((l) => ({
       id: l.id,

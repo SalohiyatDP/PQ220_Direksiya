@@ -174,6 +174,7 @@ export const DOC_TYPES = [
   { value: "ALLOCATION", label: "Yer ajratish qarori" },
   { value: "CATEGORY_CHANGE", label: "Toifa o'zgartirish hujjati" },
   { value: "CADASTRE", label: "Kadastr hujjati" },
+  { value: "MASTER_PLAN", label: "Master reja" },
   { value: "IMAGE", label: "Rasm" },
   { value: "OTHER", label: "Boshqa hujjatlar" },
 ] as const;
@@ -218,7 +219,7 @@ export const ALLOWED_EXTENSIONS = [
   ".gif",
 ];
 
-export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024; // 20 MB
+export const MAX_UPLOAD_SIZE = 100 * 1024 * 1024; // 100 MB
 
 // Geofayl (chegara/joylashuv): SHP arxivi (.zip) yoki Google Earth (.kmz/.kml)
 export const ALLOWED_GEO_EXTENSIONS = [".zip", ".kmz", ".kml"];

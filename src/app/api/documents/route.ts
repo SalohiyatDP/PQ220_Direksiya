@@ -5,11 +5,7 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, isResponse } from "@/lib/current-user";
 import { ensureUploadDir } from "@/lib/storage";
-import {
-  ALLOWED_MIME_TYPES,
-  ALLOWED_EXTENSIONS,
-  MAX_UPLOAD_SIZE,
-} from "@/lib/constants";
+import { ALLOWED_MIME_TYPES, MAX_UPLOAD_SIZE } from "@/lib/constants";
 import { documentMetaSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -45,22 +41,18 @@ export async function POST(req: Request) {
   }
 
   if (file.size > MAX_UPLOAD_SIZE) {
+    const maxMb = Math.round(MAX_UPLOAD_SIZE / (1024 * 1024));
     return NextResponse.json(
-      { error: "Fayl hajmi 20 MB dan oshmasligi kerak" },
+      { error: `Fayl hajmi ${maxMb} MB dan oshmasligi kerak` },
       { status: 400 }
     );
   }
 
   const originalName = file.name;
   const ext = path.extname(originalName).toLowerCase();
-  const mimeOk = Object.keys(ALLOWED_MIME_TYPES).includes(file.type);
-  const extOk = ALLOWED_EXTENSIONS.includes(ext);
-  if (!mimeOk && !extOk) {
-    return NextResponse.json(
-      { error: "Faqat PDF, Excel yoki Word fayllarga ruxsat berilgan" },
-      { status: 400 }
-    );
-  }
+  // "Ilova hujjatlari" bo'limi uchun barcha fayl turlariga ruxsat beriladi.
+  // Fayl turi bo'yicha cheklov yo'q — faqat yuqoridagi hajm cheklovi (MAX_UPLOAD_SIZE)
+  // qo'llanadi. Yuklash faqat adminlar uchun ochiq.
 
   const meta = documentMetaSchema.safeParse({
     docType: form.get("docType") || "OTHER",

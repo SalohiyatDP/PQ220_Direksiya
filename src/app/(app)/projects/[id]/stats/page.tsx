@@ -56,7 +56,10 @@ export default async function ProjectStatsPage({
     }),
     prisma.setting.findUnique({ where: { key: STATS_VISIBILITY_KEY } }),
     prisma.document.findMany({
-      where: { landPlotId: pid, docType: { in: ["CADASTRE", "IMAGE"] } },
+      where: {
+        landPlotId: pid,
+        docType: { in: ["CADASTRE", "MASTER_PLAN", "IMAGE"] },
+      },
       orderBy: { createdAt: "asc" },
       select: { id: true, docType: true, originalName: true, mimeType: true },
     }),
@@ -73,6 +76,7 @@ export default async function ProjectStatsPage({
   const showInfo = show.info;
 
   const cadastreDocs = docs.filter((d) => d.docType === "CADASTRE");
+  const masterPlanDocs = docs.filter((d) => d.docType === "MASTER_PLAN");
   const images = docs.filter((d) => d.docType === "IMAGE");
   const cadNumbersList = (plot.cadastreNumber ?? "")
     .split("\n")
@@ -148,11 +152,34 @@ export default async function ProjectStatsPage({
           {b.region ? <Row label={t("col.region")} value={tv(plot.region ?? "") || "—"} /> : null}
           {b.district ? <Row label={t("col.district")} value={tv(plot.district ?? "") || "—"} /> : null}
           {b.name ? <Row label={t("proj.name")} value={plot.projectName} /> : null}
+          {b.area ? <Row label={t("proj.area")} value={fa(actual)} /> : null}
           {b.user ? <Row label={t("col.user")} value={plot.landUser || "—"} /> : null}
           {b.masterPlan ? (
             <Row
               label={t("proj.masterPlan")}
               value={<Badge color="blue">{tv(plot.masterPlan)}</Badge>}
+            />
+          ) : null}
+          {b.masterPlan && masterPlanDocs.length > 0 ? (
+            <Row
+              label={t("proj.masterPlanDocs")}
+              value={
+                <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                  {masterPlanDocs.map((d) => {
+                    const viewable = d.mimeType.includes("pdf") || d.mimeType.startsWith("image/");
+                    return (
+                      <div key={d.id} className="flex flex-wrap items-center gap-3">
+                        <a href={`/api/documents/${d.id}`} className="text-brand-700 hover:underline dark:text-brand-300">📄 {d.originalName}</a>
+                        {viewable ? (
+                          <a href={`/api/documents/${d.id}?view=1`} target="_blank" rel="noreferrer" className="text-xs text-slate-500 hover:underline dark:text-slate-400">
+                            ({t("common.view")})
+                          </a>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              }
             />
           ) : null}
         </dl>
@@ -186,7 +213,7 @@ export default async function ProjectStatsPage({
             <Row
               label={t("proj.cadastreDocs")}
               value={
-                <div className="space-y-1">
+                <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
                   {cadastreDocs.map((d) => {
                     const viewable = d.mimeType.includes("pdf") || d.mimeType.startsWith("image/");
                     return (
