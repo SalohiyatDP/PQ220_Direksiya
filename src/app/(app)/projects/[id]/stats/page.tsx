@@ -152,6 +152,7 @@ export default async function ProjectStatsPage({
           {b.region ? <Row label={t("col.region")} value={tv(plot.region ?? "") || "—"} /> : null}
           {b.district ? <Row label={t("col.district")} value={tv(plot.district ?? "") || "—"} /> : null}
           {b.name ? <Row label={t("proj.name")} value={plot.projectName} /> : null}
+          {b.area ? <Row label={t("proj.area")} value={fa(actual)} /> : null}
           {b.user ? <Row label={t("col.user")} value={plot.landUser || "—"} /> : null}
           {b.masterPlan ? (
             <Row
